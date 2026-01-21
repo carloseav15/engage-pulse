@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Content Pulse"
+rootProject.name = "EngagePulse"
 include(":app")

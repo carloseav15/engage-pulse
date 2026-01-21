@@ -1,0 +1,16 @@
+package com.example.engagepulse.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface ContentDao {
+    @Query("SELECT * FROM content_items")
+    fun observeItems(): Flow<List<ContentEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(items: List<ContentEntity>)
+}

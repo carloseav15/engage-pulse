@@ -1,4 +1,4 @@
-package com.example.contentpulse.ui.theme
+package com.example.engagepulse.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

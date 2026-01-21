@@ -1,4 +1,4 @@
-package com.example.contentpulse
+package com.example.engagepulse
 
 import org.junit.Test
 
