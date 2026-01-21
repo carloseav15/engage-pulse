@@ -10,6 +10,7 @@ import com.example.engagepulse.domain.repository.ContentRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
@@ -17,12 +18,13 @@ import kotlinx.coroutines.launch
 
 class HomeViewModel(
     private val repository: ContentRepository = ServiceLocator.contentRepository,
-    private val analytics: AnalyticsTracker = ServiceLocator.analyticsTracker
+    private val analytics: AnalyticsTracker = ServiceLocator.analyticsTracker,
+    variantSource: Flow<Variant> = ServiceLocator.experimentManager.variantFlow
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    val variantFlow: StateFlow<Variant> = ServiceLocator.experimentManager.variantFlow
+    val variantFlow: StateFlow<Variant> = variantSource
         .stateIn(viewModelScope, SharingStarted.Eagerly, Variant.A)
 
     private val pagingFlow = repository

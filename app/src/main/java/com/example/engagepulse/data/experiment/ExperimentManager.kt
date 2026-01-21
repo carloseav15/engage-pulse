@@ -12,8 +12,8 @@ import java.util.UUID
 class ExperimentManager(
     private val dataStore: DataStore<Preferences>
 ) {
-    private val userIdKey = stringPreferencesKey("experiment_user_id")
-    private val variantKey = stringPreferencesKey("experiment_variant_home_favorite")
+    internal val userIdKey = stringPreferencesKey("experiment_user_id")
+    internal val variantKey = stringPreferencesKey("experiment_variant_home_favorite")
 
     val variantFlow: Flow<Variant> = dataStore.data.map { prefs ->
         when (prefs[variantKey]) {
