@@ -12,6 +12,7 @@ import com.example.engagepulse.data.remote.JsonPlaceholderApi
 import com.example.engagepulse.data.remote.toEntity
 import retrofit2.HttpException
 import java.io.IOException
+
 @OptIn(ExperimentalPagingApi::class)
 class ContentRemoteMediator(
     private val database: ContentDatabase,
@@ -22,11 +23,17 @@ class ContentRemoteMediator(
         state: PagingState<Int, ContentEntity>
     ): MediatorResult {
         val page = when (loadType) {
-            LoadType.REFRESH -> 1
-            LoadType.PREPEND -> return MediatorResult.Success(endOfPaginationReached = true)
+            LoadType.REFRESH -> {
+                val remoteKeys = getRemoteKeyClosestToCurrentPosition(state)
+                remoteKeys?.nextKey?.minus(1) ?: 1
+            }
+            LoadType.PREPEND -> {
+                val remoteKeys = getRemoteKeyForFirstItem(state)
+                val prevKey = remoteKeys?.prevKey
+                prevKey ?: return MediatorResult.Success(endOfPaginationReached = true)
+            }
             LoadType.APPEND -> {
-                val lastItem = state.lastItemOrNull() ?: return MediatorResult.Success(true)
-                val remoteKeys = database.remoteKeysDao().remoteKeysById(lastItem.id)
+                val remoteKeys = getRemoteKeyForLastItem(state)
                 val nextKey = remoteKeys?.nextKey
                 nextKey ?: return MediatorResult.Success(endOfPaginationReached = true)
             }
@@ -65,5 +72,27 @@ class ContentRemoteMediator(
         } catch (exception: HttpException) {
             MediatorResult.Error(exception)
         }
+    }
+
+    private suspend fun getRemoteKeyForLastItem(
+        state: PagingState<Int, ContentEntity>
+    ): RemoteKeys? {
+        val lastItem = state.lastItemOrNull() ?: return null
+        return database.remoteKeysDao().remoteKeysById(lastItem.id)
+    }
+
+    private suspend fun getRemoteKeyForFirstItem(
+        state: PagingState<Int, ContentEntity>
+    ): RemoteKeys? {
+        val firstItem = state.firstItemOrNull() ?: return null
+        return database.remoteKeysDao().remoteKeysById(firstItem.id)
+    }
+
+    private suspend fun getRemoteKeyClosestToCurrentPosition(
+        state: PagingState<Int, ContentEntity>
+    ): RemoteKeys? {
+        val anchorPosition = state.anchorPosition ?: return null
+        val item = state.closestItemToPosition(anchorPosition) ?: return null
+        return database.remoteKeysDao().remoteKeysById(item.id)
     }
 }
