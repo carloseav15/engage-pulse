@@ -44,7 +44,11 @@ fun EngagePulseNavGraph(
             )
         }
         composable(EngagePulseDestinations.Favorites.route) {
-            FavoritesScreen()
+            FavoritesScreen(
+                onOpenDetail = { itemId ->
+                    navController.navigate(EngagePulseDestinations.detailRoute(itemId))
+                }
+            )
         }
     }
 }

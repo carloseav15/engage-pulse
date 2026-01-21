@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.Flow
 
 interface ContentRepository {
     fun observeFeed(): Flow<PagingData<ContentItem>>
+    fun observeFavorites(): Flow<PagingData<ContentItem>>
     suspend fun refresh()
     suspend fun hasCachedContent(): Boolean
     suspend fun getById(id: String): ContentItem?
+    suspend fun toggleFavorite(id: String, isFavorite: Boolean)
 }

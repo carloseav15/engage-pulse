@@ -15,6 +15,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
@@ -64,7 +65,10 @@ fun HomeScreen(
                 onOpenDetail = onOpenDetail,
                 onOpenFavorites = onOpenFavorites,
                 modifier = modifier,
-                isOnline = isOnline
+                isOnline = isOnline,
+                onToggleFavorite = { id, isFavorite ->
+                    viewModel.toggleFavorite(id, isFavorite)
+                }
             )
         }
     }
@@ -76,7 +80,8 @@ private fun HomeFeedContent(
     onOpenDetail: (String) -> Unit,
     onOpenFavorites: () -> Unit,
     modifier: Modifier = Modifier,
-    isOnline: Boolean
+    isOnline: Boolean,
+    onToggleFavorite: (String, Boolean) -> Unit
 ) {
     when (val refresh = items.loadState.refresh) {
         is LoadState.Loading -> LoadingState(modifier, isOnline)
@@ -99,7 +104,11 @@ private fun HomeFeedContent(
                         key = items.itemKey { it.id }
                     ) { index ->
                         val item = items[index] ?: return@items
-                        ContentCard(item = item, onOpenDetail = onOpenDetail)
+                        ContentCard(
+                            item = item,
+                            onOpenDetail = onOpenDetail,
+                            onToggleFavorite = onToggleFavorite
+                        )
                     }
 
                     item {
@@ -121,7 +130,8 @@ private fun HomeFeedContent(
 @Composable
 private fun ContentCard(
     item: ContentItem,
-    onOpenDetail: (String) -> Unit
+    onOpenDetail: (String) -> Unit,
+    onToggleFavorite: (String, Boolean) -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -147,6 +157,16 @@ private fun ContentCard(
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = item.body, style = MaterialTheme.typography.bodyMedium)
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextButton(onClick = { onOpenDetail(item.id) }) {
+                    Text("Open")
+                }
+                val nextFavorite = !item.isFavorite
+                TextButton(onClick = { onToggleFavorite(item.id, nextFavorite) }) {
+                    Text(if (item.isFavorite) "Unfavorite" else "Favorite")
+                }
+            }
         }
     }
 }

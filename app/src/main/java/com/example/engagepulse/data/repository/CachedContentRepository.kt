@@ -31,10 +31,26 @@ class CachedContentRepository(
         }
     }
 
+    override fun observeFavorites(): Flow<PagingData<ContentItem>> {
+        return Pager(
+            config = PagingConfig(
+                pageSize = 20,
+                initialLoadSize = 20,
+                prefetchDistance = 5,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = { dao.favoritesPagingSource() }
+        ).flow.map { pagingData ->
+            pagingData.map { entity -> entity.toDomain() }
+        }
+    }
+
     override suspend fun refresh() {
         val posts = api.fetchPosts()
-        val entities = posts.map { it.toEntity() }
-        dao.clearAll()
+        val favoriteIds = dao.getFavoriteIds().toSet()
+        val entities = posts.map { post ->
+            post.toEntity(isFavorite = favoriteIds.contains(post.id.toString()))
+        }
         dao.upsertAll(entities)
     }
 
@@ -49,5 +65,9 @@ class CachedContentRepository(
         val entity = networkResult.toEntity()
         dao.upsert(entity)
         return entity.toDomain()
+    }
+
+    override suspend fun toggleFavorite(id: String, isFavorite: Boolean) {
+        dao.updateFavorite(id, isFavorite)
     }
 }

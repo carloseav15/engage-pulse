@@ -1,34 +1,112 @@
 package com.example.engagepulse.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
+import coil.compose.AsyncImage
+import com.example.engagepulse.domain.model.ContentItem
+import com.example.engagepulse.ui.state.FavoritesViewModel
 
 @Composable
-fun FavoritesScreen(modifier: Modifier = Modifier) {
-    Column(
+fun FavoritesScreen(
+    onOpenDetail: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: FavoritesViewModel = viewModel()
+) {
+    val favorites = viewModel.favoritesFlow.collectAsLazyPagingItems()
+
+    if (favorites.itemCount == 0) {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(text = "No favorites yet.", style = MaterialTheme.typography.titleLarge)
+            Text(text = "Tap Favorite on any item to save it here.")
+        }
+        return
+    }
+
+    androidx.compose.foundation.lazy.LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = "Favorites",
-            style = MaterialTheme.typography.titleLarge
-        )
-        Text(
-            text = "Offline-first favorites with optimistic updates.",
-            style = MaterialTheme.typography.bodyMedium
-        )
-        Text(
-            text = "Feature-flag toggles and experiments will surface here.",
-            style = MaterialTheme.typography.bodySmall
-        )
+        items(
+            count = favorites.itemCount,
+            key = favorites.itemKey { it.id }
+        ) { index ->
+            val item = favorites[index] ?: return@items
+            FavoriteCard(
+                item = item,
+                onOpenDetail = onOpenDetail,
+                onToggleFavorite = { id, isFavorite -> viewModel.toggleFavorite(id, isFavorite) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun FavoriteCard(
+    item: ContentItem,
+    onOpenDetail: (String) -> Unit,
+    onToggleFavorite: (String, Boolean) -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onOpenDetail(item.id) }
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            AsyncImage(
+                model = item.imageUrl,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(text = item.title, style = MaterialTheme.typography.titleMedium)
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = item.source, style = MaterialTheme.typography.labelMedium)
+                Spacer(modifier = Modifier.size(8.dp))
+                Text(text = item.publishedAt, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = item.body, style = MaterialTheme.typography.bodyMedium)
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextButton(onClick = { onOpenDetail(item.id) }) {
+                    Text("Open")
+                }
+                TextButton(onClick = { onToggleFavorite(item.id, false) }) {
+                    Text("Unfavorite")
+                }
+            }
+        }
     }
 }

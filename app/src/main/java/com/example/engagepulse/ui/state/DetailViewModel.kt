@@ -32,6 +32,15 @@ class DetailViewModel(
             }
         }
     }
+
+    fun toggleFavorite() {
+        val current = (_uiState.value as? DetailUiState.Content)?.item ?: return
+        val next = current.copy(isFavorite = !current.isFavorite)
+        viewModelScope.launch {
+            repository.toggleFavorite(current.id, next.isFavorite)
+            _uiState.value = DetailUiState.Content(next)
+        }
+    }
 }
 
 class DetailViewModelFactory(

@@ -7,5 +7,6 @@ data class ContentItem(
     val source: String,
     val publishedAt: String,
     val imageUrl: String,
-    val linkUrl: String
+    val linkUrl: String,
+    val isFavorite: Boolean = false
 )

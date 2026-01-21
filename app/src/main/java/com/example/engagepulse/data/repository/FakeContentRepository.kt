@@ -33,9 +33,24 @@ class FakeContentRepository : ContentRepository {
         ).flow
     }
 
+    override fun observeFavorites(): Flow<PagingData<ContentItem>> {
+        val favorites = items.filter { it.isFavorite }
+        return Pager(
+            config = PagingConfig(
+                pageSize = 8,
+                initialLoadSize = 8,
+                prefetchDistance = 2,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = { FakeContentPagingSource(favorites) }
+        ).flow
+    }
+
     override suspend fun refresh() = Unit
 
     override suspend fun hasCachedContent(): Boolean = items.isNotEmpty()
 
     override suspend fun getById(id: String): ContentItem? = items.firstOrNull { it.id == id }
+
+    override suspend fun toggleFavorite(id: String, isFavorite: Boolean) = Unit
 }

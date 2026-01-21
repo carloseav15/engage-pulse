@@ -34,4 +34,10 @@ class HomeViewModel(
             _uiState.value = HomeUiState.Content(pagingFlow)
         }
     }
+
+    fun toggleFavorite(id: String, isFavorite: Boolean) {
+        viewModelScope.launch {
+            repository.toggleFavorite(id, isFavorite)
+        }
+    }
 }

@@ -2,6 +2,8 @@ package com.example.engagepulse.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.engagepulse.data.local.ContentDatabase
 import com.example.engagepulse.data.remote.JsonPlaceholderApi
 import com.example.engagepulse.data.repository.CachedContentRepository
@@ -48,7 +50,30 @@ object ServiceLocator {
 
     private val database: ContentDatabase by lazy {
         check(::appContext.isInitialized) { "ServiceLocator.init(context) must be called first." }
-        Room.databaseBuilder(appContext, ContentDatabase::class.java, "engagepulse.db").build()
+        Room.databaseBuilder(appContext, ContentDatabase::class.java, "engagepulse.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
+    }
+
+    private val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            val cursor = db.query("PRAGMA table_info(content_items)")
+            var hasColumn = false
+            cursor.use {
+                val nameIndex = it.getColumnIndex("name")
+                while (it.moveToNext()) {
+                    if (nameIndex >= 0 && it.getString(nameIndex) == "isFavorite") {
+                        hasColumn = true
+                        break
+                    }
+                }
+            }
+            if (!hasColumn) {
+                db.execSQL(
+                    "ALTER TABLE content_items ADD COLUMN isFavorite INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
     }
 
     val contentRepository: ContentRepository by lazy {

@@ -10,6 +10,7 @@ fun ContentEntity.toDomain(): ContentItem {
         source = source,
         publishedAt = publishedAt,
         imageUrl = imageUrl,
-        linkUrl = linkUrl
+        linkUrl = linkUrl,
+        isFavorite = isFavorite
     )
 }

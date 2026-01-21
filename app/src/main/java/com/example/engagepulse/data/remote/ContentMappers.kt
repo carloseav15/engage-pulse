@@ -15,11 +15,12 @@ fun PostDto.toDomain(): ContentItem {
         source = SOURCE_NAME,
         publishedAt = "Jan $day, 2026",
         imageUrl = "https://picsum.photos/seed/$idString/600/400",
-        linkUrl = "https://jsonplaceholder.typicode.com/posts/$idString"
+        linkUrl = "https://jsonplaceholder.typicode.com/posts/$idString",
+        isFavorite = false
     )
 }
 
-fun PostDto.toEntity(): ContentEntity {
+fun PostDto.toEntity(isFavorite: Boolean = false): ContentEntity {
     val idString = id.toString()
     val day = 1 + (id % 28)
     return ContentEntity(
@@ -29,6 +30,7 @@ fun PostDto.toEntity(): ContentEntity {
         source = SOURCE_NAME,
         publishedAt = "Jan $day, 2026",
         imageUrl = "https://picsum.photos/seed/$idString/600/400",
-        linkUrl = "https://jsonplaceholder.typicode.com/posts/$idString"
+        linkUrl = "https://jsonplaceholder.typicode.com/posts/$idString",
+        isFavorite = isFavorite
     )
 }
