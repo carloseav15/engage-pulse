@@ -1,7 +1,12 @@
 package com.example.engagepulse.di
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
+import com.example.engagepulse.data.experiment.ExperimentManager
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.engagepulse.data.local.ContentDatabase
@@ -48,6 +53,13 @@ object ServiceLocator {
         retrofit.create(JsonPlaceholderApi::class.java)
     }
 
+    private val dataStore: DataStore<Preferences> by lazy {
+        check(::appContext.isInitialized) { "ServiceLocator.init(context) must be called first." }
+        PreferenceDataStoreFactory.create(
+            produceFile = { appContext.preferencesDataStoreFile("engagepulse_prefs") }
+        )
+    }
+
     private val database: ContentDatabase by lazy {
         check(::appContext.isInitialized) { "ServiceLocator.init(context) must be called first." }
         Room.databaseBuilder(appContext, ContentDatabase::class.java, "engagepulse.db")
@@ -78,5 +90,9 @@ object ServiceLocator {
 
     val contentRepository: ContentRepository by lazy {
         CachedContentRepository(api, database.contentDao())
+    }
+
+    val experimentManager: ExperimentManager by lazy {
+        ExperimentManager(dataStore)
     }
 }

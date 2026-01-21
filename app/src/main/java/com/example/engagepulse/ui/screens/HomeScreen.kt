@@ -31,6 +31,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import com.example.engagepulse.data.experiment.Variant
 import com.example.engagepulse.domain.model.ContentItem
 import com.example.engagepulse.ui.state.ConnectivityObserver
 import com.example.engagepulse.ui.state.HomeUiState
@@ -45,6 +46,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val variant by viewModel.variantFlow.collectAsState()
     val context = LocalContext.current
     val connectivityObserver = androidx.compose.runtime.remember {
         ConnectivityObserver(context)
@@ -68,7 +70,8 @@ fun HomeScreen(
                 isOnline = isOnline,
                 onToggleFavorite = { id, isFavorite ->
                     viewModel.toggleFavorite(id, isFavorite)
-                }
+                },
+                variant = variant
             )
         }
     }
@@ -81,7 +84,8 @@ private fun HomeFeedContent(
     onOpenFavorites: () -> Unit,
     modifier: Modifier = Modifier,
     isOnline: Boolean,
-    onToggleFavorite: (String, Boolean) -> Unit
+    onToggleFavorite: (String, Boolean) -> Unit,
+    variant: Variant
 ) {
     when (val refresh = items.loadState.refresh) {
         is LoadState.Loading -> LoadingState(modifier, isOnline)
@@ -107,7 +111,8 @@ private fun HomeFeedContent(
                         ContentCard(
                             item = item,
                             onOpenDetail = onOpenDetail,
-                            onToggleFavorite = onToggleFavorite
+                            onToggleFavorite = onToggleFavorite,
+                            variant = variant
                         )
                     }
 
@@ -131,7 +136,8 @@ private fun HomeFeedContent(
 private fun ContentCard(
     item: ContentItem,
     onOpenDetail: (String) -> Unit,
-    onToggleFavorite: (String, Boolean) -> Unit
+    onToggleFavorite: (String, Boolean) -> Unit,
+    variant: Variant
 ) {
     Card(
         modifier = Modifier
@@ -164,7 +170,11 @@ private fun ContentCard(
                 }
                 val nextFavorite = !item.isFavorite
                 TextButton(onClick = { onToggleFavorite(item.id, nextFavorite) }) {
-                    Text(if (item.isFavorite) "Unfavorite" else "Favorite")
+                    val verb = when (variant) {
+                        Variant.A -> if (item.isFavorite) "Saved" else "Save"
+                        Variant.B -> if (item.isFavorite) "Liked" else "Like"
+                    }
+                    Text(verb)
                 }
             }
         }
