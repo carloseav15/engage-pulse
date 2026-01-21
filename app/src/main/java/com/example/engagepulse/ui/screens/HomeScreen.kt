@@ -59,7 +59,7 @@ fun HomeScreen(
 
     when (val state = uiState) {
         HomeUiState.Loading -> LoadingState(modifier, isOnline)
-        is HomeUiState.Error -> ErrorState(state.message, modifier, isOnline)
+        is HomeUiState.Error -> ErrorState(state.message, modifier, isOnline, onRetry = null)
         HomeUiState.Empty -> EmptyState(onOpenFavorites, modifier, isOnline)
         is HomeUiState.Content -> {
             val items = state.pagingData.collectAsLazyPagingItems()
@@ -95,7 +95,12 @@ private fun HomeFeedContent(
 ) {
     when (val refresh = items.loadState.refresh) {
         is LoadState.Loading -> LoadingState(modifier, isOnline)
-        is LoadState.Error -> ErrorState(errorMessageFor(refresh.error), modifier, isOnline)
+        is LoadState.Error -> ErrorState(
+            errorMessageFor(refresh.error),
+            modifier,
+            isOnline,
+            onRetry = { items.retry() }
+        )
         else -> {
             if (items.itemCount == 0) {
                 EmptyState(onOpenFavorites, modifier, isOnline)
@@ -204,7 +209,12 @@ private fun LoadingState(modifier: Modifier = Modifier, isOnline: Boolean) {
 }
 
 @Composable
-private fun ErrorState(message: String, modifier: Modifier = Modifier, isOnline: Boolean) {
+private fun ErrorState(
+    message: String,
+    modifier: Modifier = Modifier,
+    isOnline: Boolean,
+    onRetry: (() -> Unit)?
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -216,6 +226,12 @@ private fun ErrorState(message: String, modifier: Modifier = Modifier, isOnline:
         Text(text = "We hit a snag.", style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = message, style = MaterialTheme.typography.bodySmall)
+        if (onRetry != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(onClick = onRetry) {
+                Text("Retry")
+            }
+        }
     }
 }
 

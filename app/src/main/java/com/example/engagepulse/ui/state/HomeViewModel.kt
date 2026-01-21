@@ -32,18 +32,7 @@ class HomeViewModel(
         .cachedIn(viewModelScope)
 
     init {
-        viewModelScope.launch {
-            _uiState.value = HomeUiState.Loading
-            val refreshResult = runCatching { repository.refresh() }
-            if (refreshResult.isFailure && !repository.hasCachedContent()) {
-                _uiState.value = HomeUiState.Error(
-                    refreshResult.exceptionOrNull()?.message
-                        ?: "Unable to load the feed right now."
-                )
-                return@launch
-            }
-            _uiState.value = HomeUiState.Content(pagingFlow)
-        }
+        _uiState.value = HomeUiState.Content(pagingFlow)
 
         viewModelScope.launch {
             variantFlow.collectLatest { variant ->

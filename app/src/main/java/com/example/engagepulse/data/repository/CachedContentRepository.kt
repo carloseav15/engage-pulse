@@ -4,7 +4,8 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
-import com.example.engagepulse.data.local.ContentDao
+import androidx.paging.ExperimentalPagingApi
+import com.example.engagepulse.data.local.ContentDatabase
 import com.example.engagepulse.data.local.toDomain
 import com.example.engagepulse.data.remote.JsonPlaceholderApi
 import com.example.engagepulse.data.remote.toEntity
@@ -15,8 +16,11 @@ import kotlinx.coroutines.flow.map
 
 class CachedContentRepository(
     private val api: JsonPlaceholderApi,
-    private val dao: ContentDao
+    private val database: ContentDatabase
 ) : ContentRepository {
+    private val dao = database.contentDao()
+
+    @OptIn(ExperimentalPagingApi::class)
     override fun observeFeed(): Flow<PagingData<ContentItem>> {
         return Pager(
             config = PagingConfig(
@@ -25,6 +29,7 @@ class CachedContentRepository(
                 prefetchDistance = 5,
                 enablePlaceholders = false
             ),
+            remoteMediator = ContentRemoteMediator(database, api),
             pagingSourceFactory = { dao.pagingSource() }
         ).flow.map { pagingData ->
             pagingData.map { entity -> entity.toDomain() }

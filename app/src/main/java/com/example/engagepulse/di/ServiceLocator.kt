@@ -65,7 +65,7 @@ object ServiceLocator {
     private val database: ContentDatabase by lazy {
         check(::appContext.isInitialized) { "ServiceLocator.init(context) must be called first." }
         Room.databaseBuilder(appContext, ContentDatabase::class.java, "engagepulse.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
     }
 
@@ -90,8 +90,22 @@ object ServiceLocator {
         }
     }
 
+    private val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS remote_keys (
+                    contentId TEXT NOT NULL PRIMARY KEY,
+                    prevKey INTEGER,
+                    nextKey INTEGER
+                )
+                """.trimIndent()
+            )
+        }
+    }
+
     val contentRepository: ContentRepository by lazy {
-        CachedContentRepository(api, database.contentDao())
+        CachedContentRepository(api, database)
     }
 
     val experimentManager: ExperimentManager by lazy {
