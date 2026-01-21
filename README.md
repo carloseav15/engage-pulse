@@ -1,19 +1,69 @@
 # EngagePulse
 
-EngagePulse is a Kotlin + Jetpack Compose portfolio app focused on content feeds at scale, offline-first caching, and experiment-driven UI iteration.
+EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: offline‑first paging, favorites, A/B feature flags, and analytics‑minded UX. It’s designed to demonstrate product thinking around retention, experimentation, and crash‑safe UI on mobile.
 
-## Experiments (A/B)
+## What the app does
+- Scalable content feed (paging)
+- Offline‑first cache that remains useful in airplane mode after a successful load
+- Favorites stored locally and instantly reflected in UI
+- A/B experiment that changes the favorite CTA label (Save vs Like)
+- Basic analytics abstraction with key engagement events
 
-The current experiment system is a local, deterministic assignment that stores a UUID in DataStore and maps users into Variant A or B. The Home feed uses it to label the favorite action as either **Save** (Variant A) or **Like** (Variant B), while both map to the same underlying favorite toggle.
+## Tech stack
+- Kotlin + Jetpack Compose
+- MVVM (ViewModel + StateFlow)
+- Paging 3 + Room (offline cache)
+- Retrofit + OkHttp (network)
+- DataStore (experiment assignment)
+- Hilt (app DI scaffolding, minimal usage)
 
-### How this would integrate with real remote config/experimentation
+## Architecture overview
+- MVVM UI state via sealed classes
+- Repository pattern (domain interface + data implementations)
+- Offline‑first flow: network → cache → UI paging from DB
+- UI is crash‑safe: avoids !! and renders loading/empty/error states
 
-In production, the `ExperimentManager` would be backed by a remote config or experimentation service (e.g., Firebase Remote Config, Optimizely, LaunchDarkly). The flow would look like:
+## Offline‑first behavior
+- On first launch, the app fetches `/posts` from JSONPlaceholder and stores them in Room.
+- Paging reads from Room (`PagingSource`) so the feed renders even when offline.
+- Favorites are stored as a local flag and preserved during refresh.
 
-1. Fetch experiment assignments from the remote service on app start or when the user logs in.
-2. Cache assignments locally (DataStore or Room) for offline behavior.
-3. Fall back to default variants if remote data is unavailable.
-4. Log exposure events (e.g., `experiment_exposed`) and outcome metrics (e.g., `favorite_toggled`).
-5. Allow server-side overrides and gradual rollout per user segment.
+## A/B experiment system
+- `ExperimentManager` assigns a deterministic Variant A/B based on a stored UUID in DataStore.
+- Variant A shows **Save**; Variant B shows **Like**.
+- Both map to the same favorite toggle logic to keep behavior consistent.
 
-The current local implementation makes it easy to swap in a remote provider by replacing the `ExperimentManager` data source while keeping the same `variantFlow` API.
+## Analytics events tracked
+All events are logged through a simple `AnalyticsTracker` abstraction (default logs to Logcat):
+- `feed_loaded` (count)
+- `content_opened` (id)
+- `favorite_toggled` (id, isFavorite)
+- `share_clicked` (id)
+- `experiment_assigned` (variant)
+
+## Crash‑safe considerations
+- All screens handle loading/empty/error states explicitly.
+- Repository calls are wrapped in `runCatching` and null‑checked before use.
+- UI avoids `!!`, and screens degrade gracefully if content is missing.
+
+## How to run
+1. Open the project in Android Studio.
+2. Sync Gradle.
+3. Run `./gradlew assembleDebug` or click Run in Android Studio.
+4. Launch on an emulator/device.
+
+## Project tour
+- `app/src/main/java/com/example/engagepulse/ui/` — Compose screens, navigation, UI state
+- `app/src/main/java/com/example/engagepulse/ui/state/` — ViewModels and UI state models
+- `app/src/main/java/com/example/engagepulse/data/` — data layer (remote/local/repository)
+- `app/src/main/java/com/example/engagepulse/domain/` — domain models + repository interface
+- `app/src/main/java/com/example/engagepulse/data/experiment/` — experiment system
+- `app/src/main/java/com/example/engagepulse/analytics/` — analytics abstraction
+- `app/src/main/java/com/example/engagepulse/di/` — Service locator + (minimal) Hilt module
+
+## Known trade‑offs / next improvements
+- Replace local experiments with remote config/experimentation (e.g., Firebase Remote Config, Optimizely).
+- Send analytics to a real pipeline (Segment, Firebase, Amplitude).
+- Add remote‑mediator for incremental sync and advanced cache invalidation.
+- Implement deep links + share attribution.
+- Add billing/ads and a basic subscription gate for premium content.
