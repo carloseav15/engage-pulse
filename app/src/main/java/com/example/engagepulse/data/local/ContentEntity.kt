@@ -7,6 +7,10 @@ import androidx.room.PrimaryKey
 data class ContentEntity(
     @PrimaryKey val id: String,
     val title: String,
-    val summary: String,
+    val body: String,
+    val source: String,
+    val publishedAt: String,
+    val imageUrl: String,
+    val linkUrl: String,
     val isFavorite: Boolean = false
 )

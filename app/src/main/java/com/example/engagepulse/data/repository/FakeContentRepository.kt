@@ -1,0 +1,34 @@
+package com.example.engagepulse.data.repository
+
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import com.example.engagepulse.domain.model.ContentItem
+import kotlinx.coroutines.flow.Flow
+
+class FakeContentRepository : ContentRepository {
+    private val items = List(24) { index ->
+        val id = (index + 1).toString().padStart(2, '0')
+        ContentItem(
+            id = id,
+            title = "EngagePulse Story #$id",
+            body = "Offline-first insight for item $id. This is placeholder content for the feed.",
+            source = listOf("ReachMobi Labs", "Pulse Desk", "Mobile Now")[index % 3],
+            publishedAt = "Jan ${10 + index}, 2026",
+            imageUrl = "https://picsum.photos/seed/$id/800/500",
+            linkUrl = "https://example.com/content/$id"
+        )
+    }
+
+    override fun observeFeed(): Flow<PagingData<ContentItem>> {
+        return Pager(
+            config = PagingConfig(
+                pageSize = 8,
+                initialLoadSize = 8,
+                prefetchDistance = 2,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = { FakeContentPagingSource(items) }
+        ).flow
+    }
+}

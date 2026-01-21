@@ -1,67 +1,184 @@
 package com.example.engagepulse.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-
-private val placeholderItems = listOf(
-    "Offline-first feed sync",
-    "Favorites you can trust",
-    "A/B feature flags ready",
-    "Analytics-driven engagement"
-)
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
+import com.example.engagepulse.domain.model.ContentItem
+import com.example.engagepulse.ui.state.HomeUiState
+import com.example.engagepulse.ui.state.HomeViewModel
+import coil.compose.AsyncImage
 
 @Composable
 fun HomeScreen(
     onOpenDetail: (String) -> Unit,
     onOpenFavorites: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: HomeViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    when (val state = uiState) {
+        HomeUiState.Loading -> LoadingState(modifier)
+        is HomeUiState.Error -> ErrorState(state.message, modifier)
+        HomeUiState.Empty -> EmptyState(onOpenFavorites, modifier)
+        is HomeUiState.Content -> {
+            val items = state.pagingData.collectAsLazyPagingItems()
+            HomeFeedContent(
+                items = items,
+                onOpenDetail = onOpenDetail,
+                onOpenFavorites = onOpenFavorites,
+                modifier = modifier
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeFeedContent(
+    items: LazyPagingItems<ContentItem>,
+    onOpenDetail: (String) -> Unit,
+    onOpenFavorites: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text(
-            text = "Content at scale, tuned for ReachMobi teams.",
-            style = MaterialTheme.typography.titleMedium
-        )
-        LazyColumn(
-            contentPadding = PaddingValues(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(placeholderItems) { label ->
-                Card {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(text = label, style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            text = "Tap to preview crash-safe detail UI.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Button(
-                            onClick = { onOpenDetail(label.take(12).lowercase().replace(' ', '-')) },
-                            modifier = Modifier.padding(top = 8.dp)
-                        ) {
-                            Text("Open detail")
+    when (val refresh = items.loadState.refresh) {
+        is LoadState.Loading -> LoadingState(modifier)
+        is LoadState.Error -> ErrorState(refresh.error.message ?: "Unable to load feed.", modifier)
+        else -> {
+            if (items.itemCount == 0) {
+                EmptyState(onOpenFavorites, modifier)
+            } else {
+                androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    items(
+                        count = items.itemCount,
+                        key = items.itemKey { it.id }
+                    ) { index ->
+                        val item = items[index] ?: return@items
+                        ContentCard(item = item, onOpenDetail = onOpenDetail)
+                    }
+
+                    item {
+                        if (items.loadState.append is LoadState.Loading) {
+                            Row(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                CircularProgressIndicator()
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ContentCard(
+    item: ContentItem,
+    onOpenDetail: (String) -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onOpenDetail(item.id) }
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            AsyncImage(
+                model = item.imageUrl,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(text = item.title, style = MaterialTheme.typography.titleMedium)
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = item.source, style = MaterialTheme.typography.labelMedium)
+                Spacer(modifier = Modifier.size(8.dp))
+                Text(text = item.publishedAt, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = item.body, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun LoadingState(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CircularProgressIndicator()
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(text = "Loading the EngagePulse feed...")
+    }
+}
+
+@Composable
+private fun ErrorState(message: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = "We hit a snag.", style = MaterialTheme.typography.titleMedium)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(text = message, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun EmptyState(onOpenFavorites: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = "No content yet.", style = MaterialTheme.typography.titleMedium)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(text = "Pull in your favorites to personalize the feed.")
+        Spacer(modifier = Modifier.height(12.dp))
         Button(onClick = onOpenFavorites) {
-            Text("View favorites")
+            Text("Open favorites")
         }
     }
 }
