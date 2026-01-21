@@ -1,8 +1,12 @@
 package com.example.engagepulse.data.remote
 
 import retrofit2.http.GET
+import retrofit2.http.Query
 
-interface EngagePulseApi {
-    @GET("feed")
-    suspend fun fetchFeed(): List<ContentDto>
+interface JsonPlaceholderApi {
+    @GET("posts")
+    suspend fun fetchPosts(
+        @Query("_page") page: Int,
+        @Query("_limit") limit: Int
+    ): List<PostDto>
 }

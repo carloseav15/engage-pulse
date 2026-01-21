@@ -4,6 +4,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import com.example.engagepulse.domain.model.ContentItem
+import com.example.engagepulse.domain.repository.ContentRepository
 import kotlinx.coroutines.flow.Flow
 
 class FakeContentRepository : ContentRepository {

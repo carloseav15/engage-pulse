@@ -66,7 +66,7 @@ private fun HomeFeedContent(
 ) {
     when (val refresh = items.loadState.refresh) {
         is LoadState.Loading -> LoadingState(modifier)
-        is LoadState.Error -> ErrorState(refresh.error.message ?: "Unable to load feed.", modifier)
+        is LoadState.Error -> ErrorState(errorMessageFor(refresh.error), modifier)
         else -> {
             if (items.itemCount == 0) {
                 EmptyState(onOpenFavorites, modifier)
@@ -161,6 +161,14 @@ private fun ErrorState(message: String, modifier: Modifier = Modifier) {
         Text(text = "We hit a snag.", style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = message, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+private fun errorMessageFor(throwable: Throwable): String {
+    return when (throwable) {
+        is java.net.SocketTimeoutException -> "The feed timed out. Check your connection."
+        is retrofit2.HttpException -> "Server error (${throwable.code()}). Please try again."
+        else -> throwable.message ?: "Unable to load feed."
     }
 }
 
