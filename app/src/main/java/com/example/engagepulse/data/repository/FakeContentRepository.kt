@@ -32,4 +32,10 @@ class FakeContentRepository : ContentRepository {
             pagingSourceFactory = { FakeContentPagingSource(items) }
         ).flow
     }
+
+    override suspend fun refresh() = Unit
+
+    override suspend fun hasCachedContent(): Boolean = items.isNotEmpty()
+
+    override suspend fun getById(id: String): ContentItem? = items.firstOrNull { it.id == id }
 }

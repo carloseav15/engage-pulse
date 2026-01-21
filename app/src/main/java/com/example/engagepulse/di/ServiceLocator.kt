@@ -1,7 +1,10 @@
 package com.example.engagepulse.di
 
+import android.content.Context
+import androidx.room.Room
+import com.example.engagepulse.data.local.ContentDatabase
 import com.example.engagepulse.data.remote.JsonPlaceholderApi
-import com.example.engagepulse.data.repository.RemoteContentRepository
+import com.example.engagepulse.data.repository.CachedContentRepository
 import com.example.engagepulse.domain.repository.ContentRepository
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -11,6 +14,12 @@ import retrofit2.converter.moshi.MoshiConverterFactory
 import java.util.concurrent.TimeUnit
 
 object ServiceLocator {
+    private lateinit var appContext: Context
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
+
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .callTimeout(20, TimeUnit.SECONDS)
@@ -37,7 +46,12 @@ object ServiceLocator {
         retrofit.create(JsonPlaceholderApi::class.java)
     }
 
+    private val database: ContentDatabase by lazy {
+        check(::appContext.isInitialized) { "ServiceLocator.init(context) must be called first." }
+        Room.databaseBuilder(appContext, ContentDatabase::class.java, "engagepulse.db").build()
+    }
+
     val contentRepository: ContentRepository by lazy {
-        RemoteContentRepository(api)
+        CachedContentRepository(api, database.contentDao())
     }
 }

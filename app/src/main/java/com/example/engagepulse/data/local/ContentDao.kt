@@ -4,13 +4,22 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import kotlinx.coroutines.flow.Flow
+import androidx.paging.PagingSource
 
 @Dao
 interface ContentDao {
-    @Query("SELECT * FROM content_items")
-    fun observeItems(): Flow<List<ContentEntity>>
+    @Query("SELECT * FROM content_items ORDER BY CAST(id AS INTEGER) DESC")
+    fun pagingSource(): PagingSource<Int, ContentEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(items: List<ContentEntity>)
+
+    @Query("SELECT * FROM content_items WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): ContentEntity?
+
+    @Query("SELECT COUNT(*) FROM content_items")
+    suspend fun count(): Int
+
+    @Query("DELETE FROM content_items")
+    suspend fun clearAll()
 }

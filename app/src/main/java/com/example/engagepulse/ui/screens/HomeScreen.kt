@@ -14,12 +14,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -28,6 +31,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.example.engagepulse.domain.model.ContentItem
+import com.example.engagepulse.ui.state.ConnectivityObserver
 import com.example.engagepulse.ui.state.HomeUiState
 import com.example.engagepulse.ui.state.HomeViewModel
 import coil.compose.AsyncImage
@@ -40,18 +44,27 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val connectivityObserver = androidx.compose.runtime.remember {
+        ConnectivityObserver(context)
+    }
+    val isOnline by connectivityObserver.isOnline.collectAsState()
+    DisposableEffect(Unit) {
+        onDispose { connectivityObserver.dispose() }
+    }
 
     when (val state = uiState) {
-        HomeUiState.Loading -> LoadingState(modifier)
-        is HomeUiState.Error -> ErrorState(state.message, modifier)
-        HomeUiState.Empty -> EmptyState(onOpenFavorites, modifier)
+        HomeUiState.Loading -> LoadingState(modifier, isOnline)
+        is HomeUiState.Error -> ErrorState(state.message, modifier, isOnline)
+        HomeUiState.Empty -> EmptyState(onOpenFavorites, modifier, isOnline)
         is HomeUiState.Content -> {
             val items = state.pagingData.collectAsLazyPagingItems()
             HomeFeedContent(
                 items = items,
                 onOpenDetail = onOpenDetail,
                 onOpenFavorites = onOpenFavorites,
-                modifier = modifier
+                modifier = modifier,
+                isOnline = isOnline
             )
         }
     }
@@ -62,14 +75,15 @@ private fun HomeFeedContent(
     items: LazyPagingItems<ContentItem>,
     onOpenDetail: (String) -> Unit,
     onOpenFavorites: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isOnline: Boolean
 ) {
     when (val refresh = items.loadState.refresh) {
-        is LoadState.Loading -> LoadingState(modifier)
-        is LoadState.Error -> ErrorState(errorMessageFor(refresh.error), modifier)
+        is LoadState.Loading -> LoadingState(modifier, isOnline)
+        is LoadState.Error -> ErrorState(errorMessageFor(refresh.error), modifier, isOnline)
         else -> {
             if (items.itemCount == 0) {
-                EmptyState(onOpenFavorites, modifier)
+                EmptyState(onOpenFavorites, modifier, isOnline)
             } else {
                 androidx.compose.foundation.lazy.LazyColumn(
                     modifier = modifier
@@ -77,6 +91,9 @@ private fun HomeFeedContent(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    item {
+                        OfflineBanner(isOnline = isOnline)
+                    }
                     items(
                         count = items.itemCount,
                         key = items.itemKey { it.id }
@@ -135,7 +152,7 @@ private fun ContentCard(
 }
 
 @Composable
-private fun LoadingState(modifier: Modifier = Modifier) {
+private fun LoadingState(modifier: Modifier = Modifier, isOnline: Boolean) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -143,6 +160,7 @@ private fun LoadingState(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        OfflineBanner(isOnline = isOnline)
         CircularProgressIndicator()
         Spacer(modifier = Modifier.height(12.dp))
         Text(text = "Loading the EngagePulse feed...")
@@ -150,7 +168,7 @@ private fun LoadingState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ErrorState(message: String, modifier: Modifier = Modifier) {
+private fun ErrorState(message: String, modifier: Modifier = Modifier, isOnline: Boolean) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -158,6 +176,7 @@ private fun ErrorState(message: String, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        OfflineBanner(isOnline = isOnline)
         Text(text = "We hit a snag.", style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = message, style = MaterialTheme.typography.bodySmall)
@@ -173,7 +192,7 @@ private fun errorMessageFor(throwable: Throwable): String {
 }
 
 @Composable
-private fun EmptyState(onOpenFavorites: () -> Unit, modifier: Modifier = Modifier) {
+private fun EmptyState(onOpenFavorites: () -> Unit, modifier: Modifier = Modifier, isOnline: Boolean) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -181,6 +200,7 @@ private fun EmptyState(onOpenFavorites: () -> Unit, modifier: Modifier = Modifie
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        OfflineBanner(isOnline = isOnline)
         Text(text = "No content yet.", style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = "Pull in your favorites to personalize the feed.")
@@ -188,5 +208,22 @@ private fun EmptyState(onOpenFavorites: () -> Unit, modifier: Modifier = Modifie
         Button(onClick = onOpenFavorites) {
             Text("Open favorites")
         }
+    }
+}
+
+@Composable
+private fun OfflineBanner(isOnline: Boolean) {
+    if (isOnline) return
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        tonalElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = "Offline mode: showing cached content.",
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(12.dp),
+            color = MaterialTheme.colorScheme.onErrorContainer
+        )
     }
 }

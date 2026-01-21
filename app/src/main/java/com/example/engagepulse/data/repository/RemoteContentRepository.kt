@@ -22,4 +22,10 @@ class RemoteContentRepository(
             pagingSourceFactory = { RemoteContentPagingSource(api) }
         ).flow
     }
+
+    override suspend fun refresh() = Unit
+
+    override suspend fun hasCachedContent(): Boolean = false
+
+    override suspend fun getById(id: String): ContentItem? = null
 }

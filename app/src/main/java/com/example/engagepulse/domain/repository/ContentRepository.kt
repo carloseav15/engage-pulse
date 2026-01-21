@@ -6,4 +6,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface ContentRepository {
     fun observeFeed(): Flow<PagingData<ContentItem>>
+    suspend fun refresh()
+    suspend fun hasCachedContent(): Boolean
+    suspend fun getById(id: String): ContentItem?
 }

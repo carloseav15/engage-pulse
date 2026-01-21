@@ -8,8 +8,6 @@ import com.example.engagepulse.domain.repository.ContentRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 class HomeViewModel(
@@ -24,16 +22,16 @@ class HomeViewModel(
 
     init {
         viewModelScope.launch {
-            pagingFlow
-                .onStart { _uiState.value = HomeUiState.Loading }
-                .catch { throwable ->
-                    _uiState.value = HomeUiState.Error(
-                        throwable.message ?: "Something went wrong loading the feed."
-                    )
-                }
-                .collect { _ ->
-                    _uiState.value = HomeUiState.Content(pagingFlow)
-                }
+            _uiState.value = HomeUiState.Loading
+            val refreshResult = runCatching { repository.refresh() }
+            if (refreshResult.isFailure && !repository.hasCachedContent()) {
+                _uiState.value = HomeUiState.Error(
+                    refreshResult.exceptionOrNull()?.message
+                        ?: "Unable to load the feed right now."
+                )
+                return@launch
+            }
+            _uiState.value = HomeUiState.Content(pagingFlow)
         }
     }
 }

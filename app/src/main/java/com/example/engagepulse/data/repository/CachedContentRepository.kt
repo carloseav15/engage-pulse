@@ -1,0 +1,44 @@
+package com.example.engagepulse.data.repository
+
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.map
+import com.example.engagepulse.data.local.ContentDao
+import com.example.engagepulse.data.local.toDomain
+import com.example.engagepulse.data.remote.JsonPlaceholderApi
+import com.example.engagepulse.data.remote.toEntity
+import com.example.engagepulse.domain.model.ContentItem
+import com.example.engagepulse.domain.repository.ContentRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+class CachedContentRepository(
+    private val api: JsonPlaceholderApi,
+    private val dao: ContentDao
+) : ContentRepository {
+    override fun observeFeed(): Flow<PagingData<ContentItem>> {
+        return Pager(
+            config = PagingConfig(
+                pageSize = 20,
+                initialLoadSize = 20,
+                prefetchDistance = 5,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = { dao.pagingSource() }
+        ).flow.map { pagingData ->
+            pagingData.map { entity -> entity.toDomain() }
+        }
+    }
+
+    override suspend fun refresh() {
+        val posts = api.fetchPosts()
+        val entities = posts.map { it.toEntity() }
+        dao.clearAll()
+        dao.upsertAll(entities)
+    }
+
+    override suspend fun hasCachedContent(): Boolean = dao.count() > 0
+
+    override suspend fun getById(id: String): ContentItem? = dao.getById(id)?.toDomain()
+}
