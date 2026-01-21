@@ -14,6 +14,9 @@ interface ContentDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(items: List<ContentEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(item: ContentEntity)
+
     @Query("SELECT * FROM content_items WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): ContentEntity?
 

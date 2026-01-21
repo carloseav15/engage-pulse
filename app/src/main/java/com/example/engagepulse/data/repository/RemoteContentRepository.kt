@@ -4,6 +4,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import com.example.engagepulse.data.remote.JsonPlaceholderApi
+import com.example.engagepulse.data.remote.toDomain
 import com.example.engagepulse.domain.model.ContentItem
 import com.example.engagepulse.domain.repository.ContentRepository
 import kotlinx.coroutines.flow.Flow
@@ -27,5 +28,9 @@ class RemoteContentRepository(
 
     override suspend fun hasCachedContent(): Boolean = false
 
-    override suspend fun getById(id: String): ContentItem? = null
+    override suspend fun getById(id: String): ContentItem? {
+        val idInt = id.toIntOrNull() ?: return null
+        val post = runCatching { api.fetchPost(idInt) }.getOrNull() ?: return null
+        return post.toDomain()
+    }
 }

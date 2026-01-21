@@ -40,5 +40,14 @@ class CachedContentRepository(
 
     override suspend fun hasCachedContent(): Boolean = dao.count() > 0
 
-    override suspend fun getById(id: String): ContentItem? = dao.getById(id)?.toDomain()
+    override suspend fun getById(id: String): ContentItem? {
+        val cached = dao.getById(id)?.toDomain()
+        if (cached != null) return cached
+
+        val idInt = id.toIntOrNull() ?: return null
+        val networkResult = runCatching { api.fetchPost(idInt) }.getOrNull() ?: return null
+        val entity = networkResult.toEntity()
+        dao.upsert(entity)
+        return entity.toDomain()
+    }
 }
