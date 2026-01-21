@@ -3,6 +3,7 @@ package com.example.engagepulse.ui.state
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.engagepulse.analytics.AnalyticsTracker
 import com.example.engagepulse.di.ServiceLocator
 import com.example.engagepulse.domain.repository.ContentRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,7 +13,8 @@ import kotlinx.coroutines.launch
 
 class DetailViewModel(
     private val contentId: String,
-    private val repository: ContentRepository = ServiceLocator.contentRepository
+    private val repository: ContentRepository = ServiceLocator.contentRepository,
+    private val analytics: AnalyticsTracker = ServiceLocator.analyticsTracker
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<DetailUiState>(DetailUiState.Loading)
     val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
@@ -26,6 +28,10 @@ class DetailViewModel(
             _uiState.value = DetailUiState.Loading
             val item = runCatching { repository.getById(contentId) }.getOrNull()
             _uiState.value = if (item != null) {
+                analytics.track(
+                    eventName = "content_opened",
+                    params = mapOf("id" to item.id)
+                )
                 DetailUiState.Content(item)
             } else {
                 DetailUiState.Error("Content unavailable. Try again later.")
@@ -38,19 +44,31 @@ class DetailViewModel(
         val next = current.copy(isFavorite = !current.isFavorite)
         viewModelScope.launch {
             repository.toggleFavorite(current.id, next.isFavorite)
+            analytics.track(
+                eventName = "favorite_toggled",
+                params = mapOf("id" to current.id, "isFavorite" to next.isFavorite.toString())
+            )
             _uiState.value = DetailUiState.Content(next)
         }
+    }
+
+    fun trackShareClicked(id: String) {
+        analytics.track(
+            eventName = "share_clicked",
+            params = mapOf("id" to id)
+        )
     }
 }
 
 class DetailViewModelFactory(
     private val contentId: String,
-    private val repository: ContentRepository = ServiceLocator.contentRepository
+    private val repository: ContentRepository = ServiceLocator.contentRepository,
+    private val analytics: AnalyticsTracker = ServiceLocator.analyticsTracker
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(DetailViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return DetailViewModel(contentId, repository) as T
+            return DetailViewModel(contentId, repository, analytics) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

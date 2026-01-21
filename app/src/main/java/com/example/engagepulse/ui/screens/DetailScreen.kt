@@ -43,7 +43,13 @@ fun DetailScreen(
     when (val state = uiState) {
         DetailUiState.Loading -> DetailLoading(modifier)
         is DetailUiState.Error -> DetailError(state.message, onBack, modifier)
-        is DetailUiState.Content -> DetailContent(state.item, onBack, modifier, viewModel::toggleFavorite)
+        is DetailUiState.Content -> DetailContent(
+            state.item,
+            onBack,
+            modifier,
+            viewModel::toggleFavorite,
+            viewModel::trackShareClicked
+        )
     }
 }
 
@@ -52,7 +58,8 @@ private fun DetailContent(
     item: ContentItem,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    onToggleFavorite: () -> Unit
+    onToggleFavorite: () -> Unit,
+    onShare: (String) -> Unit
 ) {
     val context = LocalContext.current
     Column(
@@ -90,7 +97,7 @@ private fun DetailContent(
             Button(onClick = onToggleFavorite) {
                 Text(if (item.isFavorite) "Unfavorite" else "Favorite")
             }
-            Button(onClick = { shareContent(context, item) }) {
+            Button(onClick = { onShare(item.id); shareContent(context, item) }) {
                 Text("Share")
             }
             Button(onClick = { openLink(context, item.linkUrl) }) {

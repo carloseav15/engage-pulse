@@ -19,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -62,6 +63,11 @@ fun HomeScreen(
         HomeUiState.Empty -> EmptyState(onOpenFavorites, modifier, isOnline)
         is HomeUiState.Content -> {
             val items = state.pagingData.collectAsLazyPagingItems()
+            LaunchedEffect(items.itemCount) {
+                if (items.itemCount > 0) {
+                    viewModel.trackFeedLoaded(items.itemCount)
+                }
+            }
             HomeFeedContent(
                 items = items,
                 onOpenDetail = onOpenDetail,

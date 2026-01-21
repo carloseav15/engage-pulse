@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
+import com.example.engagepulse.analytics.AnalyticsTracker
+import com.example.engagepulse.analytics.LogcatAnalyticsTracker
 import com.example.engagepulse.data.experiment.ExperimentManager
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -94,5 +96,9 @@ object ServiceLocator {
 
     val experimentManager: ExperimentManager by lazy {
         ExperimentManager(dataStore)
+    }
+
+    val analyticsTracker: AnalyticsTracker by lazy {
+        LogcatAnalyticsTracker()
     }
 }
