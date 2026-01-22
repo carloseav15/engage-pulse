@@ -8,10 +8,10 @@ import androidx.paging.PagingSource
 
 @Dao
 interface ContentDao {
-    @Query("SELECT * FROM content_items ORDER BY CAST(id AS INTEGER) DESC")
+    @Query("SELECT * FROM content_items ORDER BY publishedAt DESC")
     fun pagingSource(): PagingSource<Int, ContentEntity>
 
-    @Query("SELECT * FROM content_items WHERE isFavorite = 1 ORDER BY CAST(id AS INTEGER) DESC")
+    @Query("SELECT * FROM content_items WHERE isFavorite = 1 ORDER BY publishedAt DESC")
     fun favoritesPagingSource(): PagingSource<Int, ContentEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

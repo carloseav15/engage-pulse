@@ -44,6 +44,7 @@ class HomeViewModelTest {
                     title = "Title",
                     body = "Body",
                     source = "Source",
+                    author = "Author",
                     publishedAt = "Jan 1, 2026",
                     imageUrl = "https://example.com/1.jpg",
                     linkUrl = "https://example.com/1"
@@ -55,7 +56,8 @@ class HomeViewModelTest {
         val viewModel = HomeViewModel(
             repository = repository,
             analytics = analytics,
-            variantSource = flowOf(Variant.A)
+            variantSource = flowOf(Variant.A),
+            recentSource = flowOf(null)
         )
 
         advanceUntilIdle()
@@ -67,7 +69,8 @@ class HomeViewModelTest {
 private class FakeRepository(
     private val feed: List<ContentItem>
 ) : ContentRepository {
-    override fun observeFeed(): Flow<PagingData<ContentItem>> = flowOf(PagingData.from(feed))
+    override fun observeFeed(section: String?): Flow<PagingData<ContentItem>> =
+        flowOf(PagingData.from(feed))
 
     override fun observeFavorites(): Flow<PagingData<ContentItem>> = flowOf(PagingData.from(emptyList()))
 

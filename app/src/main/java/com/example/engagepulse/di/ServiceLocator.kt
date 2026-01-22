@@ -9,10 +9,11 @@ import androidx.room.Room
 import com.example.engagepulse.analytics.AnalyticsTracker
 import com.example.engagepulse.analytics.LogcatAnalyticsTracker
 import com.example.engagepulse.data.experiment.ExperimentManager
+import com.example.engagepulse.data.retention.RecentContentManager
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.engagepulse.data.local.ContentDatabase
-import com.example.engagepulse.data.remote.JsonPlaceholderApi
+import com.example.engagepulse.data.remote.GuardianApi
 import com.example.engagepulse.data.repository.CachedContentRepository
 import com.example.engagepulse.domain.repository.ContentRepository
 import com.squareup.moshi.Moshi
@@ -45,14 +46,14 @@ object ServiceLocator {
 
     private val retrofit: Retrofit by lazy {
         Retrofit.Builder()
-            .baseUrl("https://jsonplaceholder.typicode.com/")
+            .baseUrl("https://content.guardianapis.com/")
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
     }
 
-    private val api: JsonPlaceholderApi by lazy {
-        retrofit.create(JsonPlaceholderApi::class.java)
+    private val api: GuardianApi by lazy {
+        retrofit.create(GuardianApi::class.java)
     }
 
     private val dataStore: DataStore<Preferences> by lazy {
@@ -65,7 +66,7 @@ object ServiceLocator {
     private val database: ContentDatabase by lazy {
         check(::appContext.isInitialized) { "ServiceLocator.init(context) must be called first." }
         Room.databaseBuilder(appContext, ContentDatabase::class.java, "engagepulse.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .build()
     }
 
@@ -104,12 +105,31 @@ object ServiceLocator {
         }
     }
 
+    private val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("DELETE FROM content_items")
+            db.execSQL("DELETE FROM remote_keys")
+        }
+    }
+
+    private val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE content_items ADD COLUMN author TEXT NOT NULL DEFAULT ''"
+            )
+        }
+    }
+
     val contentRepository: ContentRepository by lazy {
         CachedContentRepository(api, database)
     }
 
     val experimentManager: ExperimentManager by lazy {
         ExperimentManager(dataStore)
+    }
+
+    val recentContentManager: RecentContentManager by lazy {
+        RecentContentManager(dataStore)
     }
 
     val analyticsTracker: AnalyticsTracker by lazy {

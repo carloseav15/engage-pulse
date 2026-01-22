@@ -8,7 +8,8 @@ import androidx.room.withTransaction
 import com.example.engagepulse.data.local.ContentDatabase
 import com.example.engagepulse.data.local.ContentEntity
 import com.example.engagepulse.data.local.RemoteKeys
-import com.example.engagepulse.data.remote.JsonPlaceholderApi
+import com.example.engagepulse.BuildConfig
+import com.example.engagepulse.data.remote.GuardianApi
 import com.example.engagepulse.data.remote.toEntity
 import retrofit2.HttpException
 import java.io.IOException
@@ -16,12 +17,18 @@ import java.io.IOException
 @OptIn(ExperimentalPagingApi::class)
 class ContentRemoteMediator(
     private val database: ContentDatabase,
-    private val api: JsonPlaceholderApi
+    private val api: GuardianApi,
+    private val section: String?
 ) : RemoteMediator<Int, ContentEntity>() {
+    private val apiKey = BuildConfig.GUARDIAN_API_KEY
+
     override suspend fun load(
         loadType: LoadType,
         state: PagingState<Int, ContentEntity>
     ): MediatorResult {
+        if (apiKey.isBlank()) {
+            return MediatorResult.Error(IllegalStateException("Missing GUARDIAN_API_KEY"))
+        }
         val page = when (loadType) {
             LoadType.REFRESH -> {
                 val remoteKeys = getRemoteKeyClosestToCurrentPosition(state)
@@ -40,8 +47,16 @@ class ContentRemoteMediator(
         }
 
         return try {
-            val response = api.fetchPosts(page = page, limit = state.config.pageSize)
-            val endOfPaginationReached = response.isEmpty()
+            val response = api.search(
+                page = page,
+                pageSize = state.config.pageSize,
+                showFields = GuardianRequestDefaults.showFields,
+                section = section,
+                orderBy = GuardianRequestDefaults.orderBy,
+                apiKey = apiKey
+            )
+            val results = response.response.results
+            val endOfPaginationReached = response.response.currentPage >= response.response.pages
 
             val favoriteIds = database.contentDao().getFavoriteIds().toSet()
 
@@ -50,7 +65,7 @@ class ContentRemoteMediator(
                     database.remoteKeysDao().clearRemoteKeys()
                     database.contentDao().clearAll()
                 }
-                val entities = response.map { post ->
+                val entities = results.map { post ->
                     post.toEntity(isFavorite = favoriteIds.contains(post.id.toString()))
                 }
 

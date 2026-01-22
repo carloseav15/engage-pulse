@@ -11,24 +11,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
-import coil.compose.AsyncImage
 import com.example.engagepulse.domain.model.ContentItem
+import com.example.engagepulse.ui.components.AsyncImageCard
 import com.example.engagepulse.ui.state.FavoritesViewModel
 
 @Composable
 fun FavoritesScreen(
     onOpenDetail: (String) -> Unit,
+    onBrowseFeed: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FavoritesViewModel = viewModel()
 ) {
@@ -42,8 +45,15 @@ fun FavoritesScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = "No favorites yet.", style = MaterialTheme.typography.titleLarge)
-            Text(text = "Tap Favorite on any item to save it here.")
+            Text(text = "Nothing saved yet.", style = MaterialTheme.typography.titleLarge)
+            Text(text = "Save a story and it will live here for later.")
+            Spacer(modifier = Modifier.height(12.dp))
+            TextButton(
+                onClick = onBrowseFeed,
+                modifier = Modifier.height(48.dp)
+            ) {
+                Text("Browse feed")
+            }
         }
         return
     }
@@ -77,16 +87,13 @@ private fun FavoriteCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onOpenDetail(item.id) }
+            .clickable { onOpenDetail(item.id) },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            AsyncImage(
-                model = item.imageUrl,
-                contentDescription = item.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
+            AsyncImageCard(
+                imageUrl = item.imageUrl,
+                contentDescription = item.title
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(text = item.title, style = MaterialTheme.typography.titleMedium)
@@ -94,16 +101,26 @@ private fun FavoriteCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = item.source, style = MaterialTheme.typography.labelMedium)
                 Spacer(modifier = Modifier.size(8.dp))
-                Text(text = item.publishedAt, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    text = item.publishedAt,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = item.body, style = MaterialTheme.typography.bodyMedium)
             Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextButton(onClick = { onOpenDetail(item.id) }) {
+                FilledTonalButton(
+                    onClick = { onOpenDetail(item.id) },
+                    modifier = Modifier.height(48.dp)
+                ) {
                     Text("Open")
                 }
-                TextButton(onClick = { onToggleFavorite(item.id, false) }) {
+                OutlinedButton(
+                    onClick = { onToggleFavorite(item.id, false) },
+                    modifier = Modifier.height(48.dp)
+                ) {
                     Text("Unfavorite")
                 }
             }

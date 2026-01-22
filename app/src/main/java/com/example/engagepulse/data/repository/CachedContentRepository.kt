@@ -7,7 +7,8 @@ import androidx.paging.map
 import androidx.paging.ExperimentalPagingApi
 import com.example.engagepulse.data.local.ContentDatabase
 import com.example.engagepulse.data.local.toDomain
-import com.example.engagepulse.data.remote.JsonPlaceholderApi
+import com.example.engagepulse.BuildConfig
+import com.example.engagepulse.data.remote.GuardianApi
 import com.example.engagepulse.data.remote.toEntity
 import com.example.engagepulse.domain.model.ContentItem
 import com.example.engagepulse.domain.repository.ContentRepository
@@ -15,13 +16,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class CachedContentRepository(
-    private val api: JsonPlaceholderApi,
+    private val api: GuardianApi,
     private val database: ContentDatabase
 ) : ContentRepository {
     private val dao = database.contentDao()
+    private val apiKey = BuildConfig.GUARDIAN_API_KEY
 
     @OptIn(ExperimentalPagingApi::class)
-    override fun observeFeed(): Flow<PagingData<ContentItem>> {
+    override fun observeFeed(section: String?): Flow<PagingData<ContentItem>> {
         return Pager(
             config = PagingConfig(
                 pageSize = 20,
@@ -29,7 +31,7 @@ class CachedContentRepository(
                 prefetchDistance = 5,
                 enablePlaceholders = false
             ),
-            remoteMediator = ContentRemoteMediator(database, api),
+            remoteMediator = ContentRemoteMediator(database, api, section),
             pagingSourceFactory = { dao.pagingSource() }
         ).flow.map { pagingData ->
             pagingData.map { entity -> entity.toDomain() }
@@ -51,7 +53,15 @@ class CachedContentRepository(
     }
 
     override suspend fun refresh() {
-        val posts = api.fetchPosts()
+        if (apiKey.isBlank()) return
+        val posts = api.search(
+            page = 1,
+            pageSize = 40,
+            showFields = GuardianRequestDefaults.showFields,
+            section = null,
+            orderBy = GuardianRequestDefaults.orderBy,
+            apiKey = apiKey
+        ).response.results
         val favoriteIds = dao.getFavoriteIds().toSet()
         val entities = posts.map { post ->
             post.toEntity(isFavorite = favoriteIds.contains(post.id.toString()))
@@ -65,8 +75,14 @@ class CachedContentRepository(
         val cached = dao.getById(id)?.toDomain()
         if (cached != null) return cached
 
-        val idInt = id.toIntOrNull() ?: return null
-        val networkResult = runCatching { api.fetchPost(idInt) }.getOrNull() ?: return null
+        if (apiKey.isBlank()) return null
+        val networkResult = runCatching {
+            api.fetchItem(
+                id = id,
+                showFields = GuardianRequestDefaults.showFields,
+                apiKey = apiKey
+            )
+        }.getOrNull()?.response?.content ?: return null
         val entity = networkResult.toEntity()
         dao.upsert(entity)
         return entity.toDomain()

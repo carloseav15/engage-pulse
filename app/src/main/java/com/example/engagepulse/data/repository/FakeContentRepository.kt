@@ -15,13 +15,14 @@ class FakeContentRepository : ContentRepository {
             title = "EngagePulse Story #$id",
             body = "Offline-first insight for item $id. This is placeholder content for the feed.",
             source = listOf("ReachMobi Labs", "Pulse Desk", "Mobile Now")[index % 3],
+            author = listOf("Pulse Editorial", "Guest Author", "ReachMobi Research")[index % 3],
             publishedAt = "Jan ${10 + index}, 2026",
             imageUrl = "https://picsum.photos/seed/$id/800/500",
             linkUrl = "https://example.com/content/$id"
         )
     }
 
-    override fun observeFeed(): Flow<PagingData<ContentItem>> {
+    override fun observeFeed(section: String?): Flow<PagingData<ContentItem>> {
         return Pager(
             config = PagingConfig(
                 pageSize = 8,

@@ -3,16 +3,18 @@ package com.example.engagepulse.data.repository
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import com.example.engagepulse.data.remote.JsonPlaceholderApi
+import com.example.engagepulse.BuildConfig
+import com.example.engagepulse.data.remote.GuardianApi
 import com.example.engagepulse.data.remote.toDomain
 import com.example.engagepulse.domain.model.ContentItem
 import com.example.engagepulse.domain.repository.ContentRepository
 import kotlinx.coroutines.flow.Flow
 
 class RemoteContentRepository(
-    private val api: JsonPlaceholderApi
+    private val api: GuardianApi
 ) : ContentRepository {
-    override fun observeFeed(): Flow<PagingData<ContentItem>> {
+    private val apiKey = BuildConfig.GUARDIAN_API_KEY
+    override fun observeFeed(section: String?): Flow<PagingData<ContentItem>> {
         return Pager(
             config = PagingConfig(
                 pageSize = 10,
@@ -20,7 +22,7 @@ class RemoteContentRepository(
                 prefetchDistance = 2,
                 enablePlaceholders = false
             ),
-            pagingSourceFactory = { RemoteContentPagingSource(api) }
+            pagingSourceFactory = { RemoteContentPagingSource(api, section) }
         ).flow
     }
 
@@ -32,7 +34,7 @@ class RemoteContentRepository(
                 prefetchDistance = 2,
                 enablePlaceholders = false
             ),
-            pagingSourceFactory = { RemoteContentPagingSource(api) }
+            pagingSourceFactory = { RemoteContentPagingSource(api, null) }
         ).flow
     }
 
@@ -41,9 +43,15 @@ class RemoteContentRepository(
     override suspend fun hasCachedContent(): Boolean = false
 
     override suspend fun getById(id: String): ContentItem? {
-        val idInt = id.toIntOrNull() ?: return null
-        val post = runCatching { api.fetchPost(idInt) }.getOrNull() ?: return null
-        return post.toDomain()
+        if (apiKey.isBlank()) return null
+        val content = runCatching {
+            api.fetchItem(
+                id = id,
+                showFields = GuardianRequestDefaults.showFields,
+                apiKey = apiKey
+            )
+        }.getOrNull()?.response?.content ?: return null
+        return content.toDomain()
     }
 
     override suspend fun toggleFavorite(id: String, isFavorite: Boolean) = Unit

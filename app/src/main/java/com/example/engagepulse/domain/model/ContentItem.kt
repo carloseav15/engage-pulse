@@ -5,6 +5,7 @@ data class ContentItem(
     val title: String,
     val body: String,
     val source: String,
+    val author: String,
     val publishedAt: String,
     val imageUrl: String,
     val linkUrl: String,

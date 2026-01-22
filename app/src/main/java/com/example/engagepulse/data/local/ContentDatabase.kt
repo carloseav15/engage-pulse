@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [ContentEntity::class, RemoteKeys::class],
-    version = 3,
+    version = 5,
     exportSchema = false
 )
 abstract class ContentDatabase : RoomDatabase() {

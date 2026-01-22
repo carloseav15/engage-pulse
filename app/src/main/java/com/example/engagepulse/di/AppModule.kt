@@ -1,6 +1,6 @@
 package com.example.engagepulse.di
 
-import com.example.engagepulse.data.remote.JsonPlaceholderApi
+import com.example.engagepulse.data.remote.GuardianApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -45,7 +45,7 @@ object AppModule {
             .add(KotlinJsonAdapterFactory())
             .build()
         return Retrofit.Builder()
-            .baseUrl("https://jsonplaceholder.typicode.com/")
+            .baseUrl("https://content.guardianapis.com/")
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
@@ -53,7 +53,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideJsonPlaceholderApi(retrofit: Retrofit): JsonPlaceholderApi {
-        return retrofit.create(JsonPlaceholderApi::class.java)
+    fun provideGuardianApi(retrofit: Retrofit): GuardianApi {
+        return retrofit.create(GuardianApi::class.java)
     }
 }

@@ -14,6 +14,7 @@ EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: o
 - MVVM (ViewModel + StateFlow)
 - Paging 3 + Room (offline cache)
 - Retrofit + OkHttp (network)
+- The Guardian Open Platform (news data)
 - DataStore (experiment assignment)
 - Hilt (app DI scaffolding, minimal usage)
 
@@ -24,7 +25,7 @@ EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: o
 - UI is crash‑safe: avoids !! and renders loading/empty/error states
 
 ## Offline‑first behavior
-- On first launch, the app fetches `/posts` from JSONPlaceholder and stores them in Room.
+- On first launch, the app fetches content from The Guardian Open Platform and stores it in Room.
 - Paging reads from Room (`PagingSource`) so the feed renders even when offline.
 - Favorites are stored as a local flag and preserved during refresh.
 
@@ -49,8 +50,10 @@ All events are logged through a simple `AnalyticsTracker` abstraction (default l
 ## How to run
 1. Open the project in Android Studio.
 2. Sync Gradle.
-3. Run `./gradlew assembleDebug` or click Run in Android Studio.
-4. Launch on an emulator/device.
+3. Add your Guardian API key to `local.properties`:
+   - `GUARDIAN_API_KEY=your_key_here`
+4. Run `./gradlew assembleDebug` or click Run in Android Studio.
+5. Launch on an emulator/device.
 
 ## Project tour
 - `app/src/main/java/com/example/engagepulse/ui/` — Compose screens, navigation, UI state
@@ -67,3 +70,5 @@ All events are logged through a simple `AnalyticsTracker` abstraction (default l
 - Add remote‑mediator for incremental sync and advanced cache invalidation.
 - Implement deep links + share attribution.
 - Add billing/ads and a basic subscription gate for premium content.
+## Documentación
+- Consulta la explicación completa en `docs/EXPLICACION.md`.

@@ -5,7 +5,7 @@ import com.example.engagepulse.domain.model.ContentItem
 import kotlinx.coroutines.flow.Flow
 
 interface ContentRepository {
-    fun observeFeed(): Flow<PagingData<ContentItem>>
+    fun observeFeed(section: String? = null): Flow<PagingData<ContentItem>>
     fun observeFavorites(): Flow<PagingData<ContentItem>>
     suspend fun refresh()
     suspend fun hasCachedContent(): Boolean
