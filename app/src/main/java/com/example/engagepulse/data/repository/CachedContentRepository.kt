@@ -23,7 +23,7 @@ class CachedContentRepository(
     private val apiKey = BuildConfig.GUARDIAN_API_KEY
 
     @OptIn(ExperimentalPagingApi::class)
-    override fun observeFeed(section: String?): Flow<PagingData<ContentItem>> {
+    override fun observeFeed(section: String?, query: String?): Flow<PagingData<ContentItem>> {
         return Pager(
             config = PagingConfig(
                 pageSize = 20,
@@ -31,7 +31,7 @@ class CachedContentRepository(
                 prefetchDistance = 5,
                 enablePlaceholders = false
             ),
-            remoteMediator = ContentRemoteMediator(database, api, section),
+            remoteMediator = ContentRemoteMediator(database, api, section, query),
             pagingSourceFactory = { dao.pagingSource() }
         ).flow.map { pagingData ->
             pagingData.map { entity -> entity.toDomain() }
@@ -52,6 +52,32 @@ class CachedContentRepository(
         }
     }
 
+    override fun observeSearch(query: String): Flow<PagingData<ContentItem>> {
+        return Pager(
+            config = PagingConfig(
+                pageSize = 20,
+                initialLoadSize = 20,
+                prefetchDistance = 5,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = { RemoteContentPagingSource(api, section = null, query = query) }
+        ).flow
+    }
+
+    override fun observeHistory(): Flow<PagingData<ContentItem>> {
+        return Pager(
+            config = PagingConfig(
+                pageSize = 20,
+                initialLoadSize = 20,
+                prefetchDistance = 5,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = { dao.historyPagingSource() }
+        ).flow.map { pagingData ->
+            pagingData.map { entity -> entity.toDomain() }
+        }
+    }
+
     override suspend fun refresh() {
         if (apiKey.isBlank()) return
         val posts = api.search(
@@ -59,12 +85,23 @@ class CachedContentRepository(
             pageSize = 40,
             showFields = GuardianRequestDefaults.showFields,
             section = null,
+            query = null,
             orderBy = GuardianRequestDefaults.orderBy,
             apiKey = apiKey
         ).response.results
         val favoriteIds = dao.getFavoriteIds().toSet()
+        val readStates = if (posts.isEmpty()) {
+            emptyMap()
+        } else {
+            dao.getReadStates(posts.map { it.id }).associateBy { it.id }
+        }
         val entities = posts.map { post ->
-            post.toEntity(isFavorite = favoriteIds.contains(post.id.toString()))
+            val readState = readStates[post.id]
+            post.toEntity(
+                isFavorite = favoriteIds.contains(post.id.toString()),
+                isRead = readState?.isRead ?: false,
+                lastReadAt = readState?.lastReadAt ?: 0L
+            )
         }
         dao.upsertAll(entities)
     }
@@ -83,12 +120,21 @@ class CachedContentRepository(
                 apiKey = apiKey
             )
         }.getOrNull()?.response?.content ?: return null
-        val entity = networkResult.toEntity()
+        val readState = dao.getReadStates(listOf(id)).firstOrNull()
+        val entity = networkResult.toEntity(
+            isFavorite = false,
+            isRead = readState?.isRead ?: false,
+            lastReadAt = readState?.lastReadAt ?: 0L
+        )
         dao.upsert(entity)
         return entity.toDomain()
     }
 
     override suspend fun toggleFavorite(id: String, isFavorite: Boolean) {
         dao.updateFavorite(id, isFavorite)
+    }
+
+    override suspend fun markRead(id: String, readAt: Long) {
+        dao.updateRead(id, true, readAt)
     }
 }

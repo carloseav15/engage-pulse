@@ -20,6 +20,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryBooks
 import com.example.engagepulse.ui.navigation.EngagePulseDestinations
@@ -33,13 +34,14 @@ fun EngagePulseApp() {
     val currentRoute = backStackEntry?.destination?.route
     val isDetail = currentRoute?.startsWith("detail/") == true
     val isWebView = currentRoute?.startsWith("webview/") == true
+    val isSearch = currentRoute?.startsWith("search/") == true
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             CenterAlignedTopAppBar(
                 navigationIcon = {
-                    if (isDetail || isWebView) {
+                    if (isDetail || isWebView || isSearch) {
                         IconButton(onClick = { navController.popBackStack() }) {
                             Icon(
                                 imageVector = Icons.Rounded.ArrowBack,
@@ -57,6 +59,7 @@ fun EngagePulseApp() {
                         val subtitle = when {
                             currentRoute == EngagePulseDestinations.Home.route -> "Daily brief"
                             currentRoute == EngagePulseDestinations.Favorites.route -> "Saved for later"
+                            currentRoute == EngagePulseDestinations.History.route -> "Recently read"
                             else -> "Story"
                         }
                         Text(
@@ -69,7 +72,7 @@ fun EngagePulseApp() {
             )
         },
         bottomBar = {
-            if (!isDetail && !isWebView) {
+            if (!isDetail && !isWebView && !isSearch) {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface
                 ) {
@@ -77,6 +80,7 @@ fun EngagePulseApp() {
                         val icon = when (destination.route) {
                             EngagePulseDestinations.Home.route -> Icons.Rounded.Home
                             EngagePulseDestinations.Favorites.route -> Icons.Rounded.Bookmark
+                            EngagePulseDestinations.History.route -> Icons.Rounded.History
                             else -> Icons.Rounded.LibraryBooks
                         }
                         NavigationBarItem(

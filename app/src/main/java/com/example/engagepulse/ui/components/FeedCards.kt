@@ -55,6 +55,15 @@ fun FeedCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (item.isRead) {
+                    Spacer(modifier = Modifier.size(8.dp))
+                    AssistChip(
+                        onClick = { },
+                        label = { Text("Read") },
+                        enabled = false,
+                        colors = AssistChipDefaults.assistChipColors()
+                    )
+                }
                 if (item.isFavorite) {
                     Spacer(modifier = Modifier.size(8.dp))
                     AssistChip(

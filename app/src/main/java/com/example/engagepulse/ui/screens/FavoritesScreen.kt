@@ -21,7 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.example.engagepulse.domain.model.ContentItem
@@ -33,7 +33,7 @@ fun FavoritesScreen(
     onOpenDetail: (String) -> Unit,
     onBrowseFeed: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: FavoritesViewModel = viewModel()
+    viewModel: FavoritesViewModel = hiltViewModel()
 ) {
     val favorites = viewModel.favoritesFlow.collectAsLazyPagingItems()
 
@@ -106,6 +106,14 @@ private fun FavoriteCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (item.isRead) {
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text(
+                        text = "Read",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = item.body, style = MaterialTheme.typography.bodyMedium)

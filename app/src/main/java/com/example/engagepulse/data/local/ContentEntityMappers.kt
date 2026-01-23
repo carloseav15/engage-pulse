@@ -24,6 +24,8 @@ fun ContentEntity.toDomain(): ContentItem {
         publishedAt = formatDate(publishedAt),
         imageUrl = imageUrl,
         linkUrl = linkUrl,
-        isFavorite = isFavorite
+        isFavorite = isFavorite,
+        isRead = isRead,
+        lastReadAt = lastReadAt
     )
 }

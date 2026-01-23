@@ -11,7 +11,8 @@ import java.io.IOException
 
 class RemoteContentPagingSource(
     private val api: GuardianApi,
-    private val section: String?
+    private val section: String?,
+    private val query: String?
 ) : PagingSource<Int, ContentItem>() {
     private val apiKey = BuildConfig.GUARDIAN_API_KEY
     override fun getRefreshKey(state: PagingState<Int, ContentItem>): Int? {
@@ -32,6 +33,7 @@ class RemoteContentPagingSource(
                 pageSize = params.loadSize,
                 showFields = GuardianRequestDefaults.showFields,
                 section = section,
+                query = query,
                 orderBy = GuardianRequestDefaults.orderBy,
                 apiKey = apiKey
             )

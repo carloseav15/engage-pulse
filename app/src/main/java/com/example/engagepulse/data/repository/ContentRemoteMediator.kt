@@ -18,7 +18,8 @@ import java.io.IOException
 class ContentRemoteMediator(
     private val database: ContentDatabase,
     private val api: GuardianApi,
-    private val section: String?
+    private val section: String?,
+    private val query: String?
 ) : RemoteMediator<Int, ContentEntity>() {
     private val apiKey = BuildConfig.GUARDIAN_API_KEY
 
@@ -52,6 +53,7 @@ class ContentRemoteMediator(
                 pageSize = state.config.pageSize,
                 showFields = GuardianRequestDefaults.showFields,
                 section = section,
+                query = query,
                 orderBy = GuardianRequestDefaults.orderBy,
                 apiKey = apiKey
             )
@@ -59,6 +61,13 @@ class ContentRemoteMediator(
             val endOfPaginationReached = response.response.currentPage >= response.response.pages
 
             val favoriteIds = database.contentDao().getFavoriteIds().toSet()
+            val readStates = if (results.isEmpty()) {
+                emptyMap()
+            } else {
+                database.contentDao()
+                    .getReadStates(results.map { it.id })
+                    .associateBy { it.id }
+            }
 
             database.withTransaction {
                 if (loadType == LoadType.REFRESH) {
@@ -66,7 +75,12 @@ class ContentRemoteMediator(
                     database.contentDao().clearAll()
                 }
                 val entities = results.map { post ->
-                    post.toEntity(isFavorite = favoriteIds.contains(post.id.toString()))
+                    val readState = readStates[post.id]
+                    post.toEntity(
+                        isFavorite = favoriteIds.contains(post.id.toString()),
+                        isRead = readState?.isRead ?: false,
+                        lastReadAt = readState?.lastReadAt ?: 0L
+                    )
                 }
 
                 val keys = entities.map { entity ->

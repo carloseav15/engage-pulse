@@ -32,11 +32,17 @@ fun GuardianContent.toDomain(): ContentItem {
         imageUrl = fields?.thumbnail
             ?: "https://picsum.photos/seed/${id.hashCode()}/600/400",
         linkUrl = webUrl,
-        isFavorite = false
+        isFavorite = false,
+        isRead = false,
+        lastReadAt = 0L
     )
 }
 
-fun GuardianContent.toEntity(isFavorite: Boolean = false): ContentEntity {
+fun GuardianContent.toEntity(
+    isFavorite: Boolean = false,
+    isRead: Boolean = false,
+    lastReadAt: Long = 0L
+): ContentEntity {
     return ContentEntity(
         id = id,
         title = webTitle,
@@ -49,6 +55,8 @@ fun GuardianContent.toEntity(isFavorite: Boolean = false): ContentEntity {
         imageUrl = fields?.thumbnail
             ?: "https://picsum.photos/seed/${id.hashCode()}/600/400",
         linkUrl = webUrl,
-        isFavorite = isFavorite
+        isFavorite = isFavorite,
+        isRead = isRead,
+        lastReadAt = lastReadAt
     )
 }

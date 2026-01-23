@@ -32,15 +32,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.engagepulse.ui.components.AsyncImageCard
 import com.example.engagepulse.domain.model.ContentItem
 import com.example.engagepulse.ui.state.DetailUiState
 import com.example.engagepulse.ui.state.DetailViewModel
-import com.example.engagepulse.ui.state.DetailViewModelFactory
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
@@ -48,12 +45,11 @@ import androidx.compose.material.icons.rounded.Share
 
 @Composable
 fun DetailScreen(
-    itemId: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenLink: (String) -> Unit = {}
 ) {
-    val viewModel: DetailViewModel = viewModel(factory = DetailViewModelFactory(itemId))
+    val viewModel: DetailViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
 
     when (val state = uiState) {

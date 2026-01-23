@@ -5,28 +5,41 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import java.util.UUID
 
 class ExperimentManager(
-    private val dataStore: DataStore<Preferences>
+    private val dataStore: DataStore<Preferences>,
+    private val remoteConfigRepository: RemoteConfigRepository
 ) {
     internal val userIdKey = stringPreferencesKey("experiment_user_id")
     internal val variantKey = stringPreferencesKey("experiment_variant_home_favorite")
 
-    val variantFlow: Flow<Variant> = dataStore.data.map { prefs ->
-        when (prefs[variantKey]) {
-            Variant.B.name -> Variant.B
-            Variant.A.name -> Variant.A
-            else -> Variant.A
+    val variantFlow: Flow<Variant> = remoteConfigRepository.flagsFlow
+        .map { it.homeVariantOverride }
+        .flatMapLatest { override ->
+            if (override != null) {
+                kotlinx.coroutines.flow.flowOf(override)
+            } else {
+                dataStore.data
+                    .map { prefs ->
+                        when (prefs[variantKey]) {
+                            Variant.B.name -> Variant.B
+                            Variant.A.name -> Variant.A
+                            else -> Variant.A
+                        }
+                    }
+                    .onStart { ensureAssignment() }
+            }
         }
-    }
 
     suspend fun getVariant(): Variant {
         ensureAssignment()
         val prefs = dataStore.data.first()
-        return when (prefs[variantKey]) {
+        return remoteConfigRepository.flagsFlow.value.homeVariantOverride ?: when (prefs[variantKey]) {
             Variant.B.name -> Variant.B
             else -> Variant.A
         }

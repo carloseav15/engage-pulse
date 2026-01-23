@@ -22,7 +22,7 @@ class FakeContentRepository : ContentRepository {
         )
     }
 
-    override fun observeFeed(section: String?): Flow<PagingData<ContentItem>> {
+    override fun observeFeed(section: String?, query: String?): Flow<PagingData<ContentItem>> {
         return Pager(
             config = PagingConfig(
                 pageSize = 8,
@@ -31,6 +31,21 @@ class FakeContentRepository : ContentRepository {
                 enablePlaceholders = false
             ),
             pagingSourceFactory = { FakeContentPagingSource(items) }
+        ).flow
+    }
+
+    override fun observeSearch(query: String): Flow<PagingData<ContentItem>> {
+        val filtered = items.filter {
+            it.title.contains(query, ignoreCase = true) || it.body.contains(query, ignoreCase = true)
+        }
+        return Pager(
+            config = PagingConfig(
+                pageSize = 8,
+                initialLoadSize = 8,
+                prefetchDistance = 2,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = { FakeContentPagingSource(filtered) }
         ).flow
     }
 
@@ -47,6 +62,19 @@ class FakeContentRepository : ContentRepository {
         ).flow
     }
 
+    override fun observeHistory(): Flow<PagingData<ContentItem>> {
+        val history = items.filter { it.isRead }
+        return Pager(
+            config = PagingConfig(
+                pageSize = 8,
+                initialLoadSize = 8,
+                prefetchDistance = 2,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = { FakeContentPagingSource(history) }
+        ).flow
+    }
+
     override suspend fun refresh() = Unit
 
     override suspend fun hasCachedContent(): Boolean = items.isNotEmpty()
@@ -54,4 +82,6 @@ class FakeContentRepository : ContentRepository {
     override suspend fun getById(id: String): ContentItem? = items.firstOrNull { it.id == id }
 
     override suspend fun toggleFavorite(id: String, isFavorite: Boolean) = Unit
+
+    override suspend fun markRead(id: String, readAt: Long) = Unit
 }

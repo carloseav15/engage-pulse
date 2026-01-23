@@ -13,5 +13,7 @@ data class ContentEntity(
     val publishedAt: String,
     val imageUrl: String,
     val linkUrl: String,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val isRead: Boolean = false,
+    val lastReadAt: Long = 0L
 )

@@ -11,6 +11,7 @@ interface GuardianApi {
         @Query("page-size") pageSize: Int,
         @Query("show-fields") showFields: String,
         @Query("section") section: String?,
+        @Query("q") query: String?,
         @Query("order-by") orderBy: String,
         @Query("api-key") apiKey: String
     ): GuardianSearchResponse

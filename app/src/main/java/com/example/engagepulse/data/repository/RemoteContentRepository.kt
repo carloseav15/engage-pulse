@@ -14,7 +14,7 @@ class RemoteContentRepository(
     private val api: GuardianApi
 ) : ContentRepository {
     private val apiKey = BuildConfig.GUARDIAN_API_KEY
-    override fun observeFeed(section: String?): Flow<PagingData<ContentItem>> {
+    override fun observeFeed(section: String?, query: String?): Flow<PagingData<ContentItem>> {
         return Pager(
             config = PagingConfig(
                 pageSize = 10,
@@ -22,7 +22,19 @@ class RemoteContentRepository(
                 prefetchDistance = 2,
                 enablePlaceholders = false
             ),
-            pagingSourceFactory = { RemoteContentPagingSource(api, section) }
+            pagingSourceFactory = { RemoteContentPagingSource(api, section, query) }
+        ).flow
+    }
+
+    override fun observeSearch(query: String): Flow<PagingData<ContentItem>> {
+        return Pager(
+            config = PagingConfig(
+                pageSize = 10,
+                initialLoadSize = 10,
+                prefetchDistance = 2,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = { RemoteContentPagingSource(api, section = null, query = query) }
         ).flow
     }
 
@@ -34,9 +46,11 @@ class RemoteContentRepository(
                 prefetchDistance = 2,
                 enablePlaceholders = false
             ),
-            pagingSourceFactory = { RemoteContentPagingSource(api, null) }
+            pagingSourceFactory = { RemoteContentPagingSource(api, null, null) }
         ).flow
     }
+
+    override fun observeHistory(): Flow<PagingData<ContentItem>> = observeFavorites()
 
     override suspend fun refresh() = Unit
 
@@ -55,4 +69,6 @@ class RemoteContentRepository(
     }
 
     override suspend fun toggleFavorite(id: String, isFavorite: Boolean) = Unit
+
+    override suspend fun markRead(id: String, readAt: Long) = Unit
 }
