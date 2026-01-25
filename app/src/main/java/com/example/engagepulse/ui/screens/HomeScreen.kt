@@ -70,6 +70,7 @@ fun HomeScreen(
     val recent by viewModel.recentFlow.collectAsState()
     val selectedSection by viewModel.section.collectAsState()
     val flags by viewModel.flagsFlow.collectAsState()
+    val isPremium by viewModel.premiumFlow.collectAsState()
     val context = LocalContext.current
     val connectivityObserver =
         androidx.compose.runtime.remember {
@@ -142,7 +143,8 @@ fun HomeScreen(
                 showContinueChip = flags.showContinueChip,
                 enableSearch = flags.enableSearch,
                 offlineBannerEnabled = flags.offlineBannerEnabled,
-                showPremiumUpsell = flags.premiumUpsellEnabled,
+                showPremiumUpsell = flags.premiumUpsellEnabled && !isPremium,
+                isPremium = isPremium,
             )
         }
     }
@@ -171,6 +173,7 @@ private fun HomeFeedContent(
     enableSearch: Boolean,
     offlineBannerEnabled: Boolean,
     showPremiumUpsell: Boolean,
+    isPremium: Boolean,
 ) {
     when (val refresh = items.loadState.refresh) {
         is LoadState.Loading ->
@@ -234,7 +237,7 @@ private fun HomeFeedContent(
                         contentType = { "feed_item" },
                     ) { index ->
                         val item = items[index] ?: return@items
-                        if (showSponsoredCard && index != 0 && index % 8 == 0) {
+                        if (!isPremium && showSponsoredCard && index != 0 && index % 8 == 0) {
                             SponsoredCard()
                         }
                         FeedCard(

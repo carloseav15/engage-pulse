@@ -45,6 +45,15 @@ EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: o
 - Kill switch: Remote Config or local DataStore flag disables experiments (rollback).
 - Lifecycle: ASSIGNED → EXPOSED → MEASURED → DISABLED.
 
+## Monetization architecture
+- Entitlements stored in DataStore (premium boolean).
+- Billing abstraction with a FakeBillingClient for debug/tests.
+- Premium gating:
+  - Sponsored cards hidden for premium.
+  - Premium upsell hidden once premium is active.
+- Paywall UX disables actions when premium is active or busy.
+- Conversion tracking via `conversion_event` for start trial + restore.
+
 ## Analytics events tracked
 All events go through a validated analytics pipeline (schema + required params). Core events:
 - `screen_view` (screen_name)

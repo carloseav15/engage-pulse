@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 fun PremiumScreen(
     onStartTrial: () -> Unit,
     onRestore: () -> Unit,
+    isPremium: Boolean,
+    isBusy: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -39,7 +41,12 @@ fun PremiumScreen(
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            text = "A calmer, more focused brief for high‑signal readers.",
+            text =
+                if (isPremium) {
+                    "You have Premium access on this device."
+                } else {
+                    "A calmer, more focused brief for high‑signal readers."
+                },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -60,12 +67,14 @@ fun PremiumScreen(
         Spacer(modifier = Modifier.weight(1f))
         Button(
             onClick = onStartTrial,
+            enabled = !isPremium && !isBusy,
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
-            Text("Start free trial")
+            Text(if (isPremium) "Premium active" else "Start free trial")
         }
         OutlinedButton(
             onClick = onRestore,
+            enabled = !isBusy,
             modifier = Modifier.fillMaxWidth().height(48.dp),
         ) {
             Text("Restore purchase")

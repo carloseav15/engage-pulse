@@ -7,6 +7,7 @@ import androidx.paging.cachedIn
 import com.example.engagepulse.analytics.AnalyticsEvents
 import com.example.engagepulse.analytics.AnalyticsParams
 import com.example.engagepulse.analytics.AnalyticsTracker
+import com.example.engagepulse.data.billing.EntitlementManager
 import com.example.engagepulse.data.experiment.ExperimentManager
 import com.example.engagepulse.data.experiment.RemoteConfigFlags
 import com.example.engagepulse.data.experiment.RemoteConfigRepository
@@ -37,6 +38,7 @@ class HomeViewModel
         private val remoteConfigRepository: RemoteConfigRepository,
         experimentManager: ExperimentManager,
         recentContentManager: RecentContentManager,
+        entitlementManager: EntitlementManager,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
         val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -55,6 +57,10 @@ class HomeViewModel
         val flagsFlow: StateFlow<RemoteConfigFlags> =
             remoteConfigRepository.flagsFlow
                 .stateIn(viewModelScope, SharingStarted.Eagerly, remoteConfigRepository.flagsFlow.value)
+
+        val premiumFlow: StateFlow<Boolean> =
+            entitlementManager.isPremium
+                .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
         private val pagingFlow =
             section

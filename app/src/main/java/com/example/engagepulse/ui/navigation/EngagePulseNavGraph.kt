@@ -1,7 +1,10 @@
 package com.example.engagepulse.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -19,6 +22,7 @@ import com.example.engagepulse.ui.screens.OnboardingScreen
 import com.example.engagepulse.ui.screens.PremiumScreen
 import com.example.engagepulse.ui.screens.SearchScreen
 import com.example.engagepulse.ui.screens.WebViewScreen
+import com.example.engagepulse.ui.state.PremiumViewModel
 
 @Composable
 fun EngagePulseNavGraph(
@@ -158,9 +162,14 @@ fun EngagePulseNavGraph(
             )
         }
         composable(EngagePulseDestinations.Premium.route) {
+            val viewModel: PremiumViewModel = hiltViewModel()
+            val isPremium by viewModel.isPremium.collectAsState()
+            val isBusy by viewModel.isBusy.collectAsState()
             PremiumScreen(
-                onStartTrial = { navController.popBackStack() },
-                onRestore = { navController.popBackStack() },
+                onStartTrial = viewModel::startTrial,
+                onRestore = viewModel::restore,
+                isPremium = isPremium,
+                isBusy = isBusy,
             )
         }
     }

@@ -8,6 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.engagepulse.analytics.AnalyticsPipeline
 import com.example.engagepulse.analytics.AnalyticsTracker
+import com.example.engagepulse.data.billing.BillingClient
+import com.example.engagepulse.data.billing.FakeBillingClient
 import com.example.engagepulse.data.experiment.ExperimentManager
 import com.example.engagepulse.data.experiment.RemoteConfigManager
 import com.example.engagepulse.data.experiment.RemoteConfigRepository
@@ -172,6 +174,10 @@ object AppModule {
     @Provides
     @Singleton
     fun provideAnalyticsTracker(pipeline: AnalyticsPipeline): AnalyticsTracker = pipeline
+
+    @Provides
+    @Singleton
+    fun provideBillingClient(client: FakeBillingClient): BillingClient = client
 
     @Provides
     @Singleton
