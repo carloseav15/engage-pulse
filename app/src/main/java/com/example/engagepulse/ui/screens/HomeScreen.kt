@@ -68,6 +68,7 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsState()
     val variant by viewModel.variantFlow.collectAsState()
     val recent by viewModel.recentFlow.collectAsState()
+    val streak by viewModel.streakFlow.collectAsState()
     val selectedSection by viewModel.section.collectAsState()
     val flags by viewModel.flagsFlow.collectAsState()
     val isPremium by viewModel.premiumFlow.collectAsState()
@@ -137,6 +138,7 @@ fun HomeScreen(
                 },
                 variant = variant,
                 recent = recent,
+                streakCount = streak,
                 selectedSection = selectedSection,
                 onSectionSelected = viewModel::selectSection,
                 showSponsoredCard = flags.showSponsoredCard,
@@ -166,6 +168,7 @@ private fun HomeFeedContent(
     onPremiumClicked: () -> Unit,
     variant: Variant,
     recent: RecentContent?,
+    streakCount: Int,
     selectedSection: String?,
     onSectionSelected: (String?) -> Unit,
     showSponsoredCard: Boolean,
@@ -213,6 +216,7 @@ private fun HomeFeedContent(
                             onOpenCollections = onOpenCollections,
                             recent = recent,
                             onContinue = onOpenDetail,
+                            streakCount = streakCount,
                             selectedSection = selectedSection,
                             onSectionSelected = onSectionSelected,
                             showContinueChip = showContinueChip,
@@ -302,6 +306,7 @@ private fun LoadingState(
                 onOpenCollections = { },
                 recent = null,
                 onContinue = { },
+                streakCount = 0,
                 selectedSection = null,
                 onSectionSelected = { },
                 showContinueChip = showContinueChip,
@@ -441,6 +446,7 @@ private fun FeedHeader(
     onOpenCollections: () -> Unit,
     recent: RecentContent?,
     onContinue: (String) -> Unit,
+    streakCount: Int,
     selectedSection: String?,
     onSectionSelected: (String?) -> Unit,
     showContinueChip: Boolean,
@@ -473,6 +479,13 @@ private fun FeedHeader(
             AssistChip(
                 onClick = { onContinue(recent.id) },
                 label = { Text("Continue: ${recent.title.take(28)}") },
+                colors = AssistChipDefaults.assistChipColors(),
+            )
+        }
+        if (streakCount > 0) {
+            AssistChip(
+                onClick = { },
+                label = { Text("Streak: $streakCount day${if (streakCount == 1) "" else "s"}") },
                 colors = AssistChipDefaults.assistChipColors(),
             )
         }

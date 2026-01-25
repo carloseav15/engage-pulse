@@ -11,6 +11,7 @@ import androidx.work.WorkerParameters
 import com.example.engagepulse.MainActivity
 import com.example.engagepulse.R
 import com.example.engagepulse.data.preferences.NotificationPreferencesManager
+import com.example.engagepulse.data.retention.RecentContentManager
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
@@ -22,10 +23,12 @@ class DailyBriefWorker
         @Assisted appContext: Context,
         @Assisted workerParams: WorkerParameters,
         private val notificationPreferencesManager: NotificationPreferencesManager,
+        private val recentContentManager: RecentContentManager,
     ) : CoroutineWorker(appContext, workerParams) {
         override suspend fun doWork(): Result {
             val prefs = notificationPreferencesManager.preferences.first()
             if (!prefs.enabled) return Result.success()
+            val recentTitle = recentContentManager.recentFlow.first()?.title
 
             val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             NotificationChannels.ensureDailyBriefChannel(manager)
@@ -42,7 +45,7 @@ class DailyBriefWorker
                 NotificationCompat.Builder(applicationContext, NotificationChannels.DAILY_BRIEF_CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_launcher_foreground)
                     .setContentTitle("Your daily brief is ready")
-                    .setContentText("Catch up on today’s top stories.")
+                    .setContentText(recentTitle?.let { "Based on $it" } ?: "Catch up on today’s top stories.")
                     .setContentIntent(openPendingIntent)
                     .setAutoCancel(true)
                     .build()

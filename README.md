@@ -54,6 +54,13 @@ EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: o
 - Paywall UX disables actions when premium is active or busy.
 - Conversion tracking via `conversion_event` for start trial + restore.
 
+## Retention loops
+- Daily brief notifications (time chosen in preferences).
+- Smart daily brief copy references the most recently read story when available.
+- Save reminders: a lightweight notification scheduled after a user favorites a story (respecting notification opt‑in).
+- Reading streak: streak count increases for consecutive days with a read; surfaced in the Home header.
+- Continue reading: recent item is shown only if opened within the last 48 hours.
+
 ## Analytics events tracked
 All events go through a validated analytics pipeline (schema + required params). Core events:
 - `screen_view` (screen_name)

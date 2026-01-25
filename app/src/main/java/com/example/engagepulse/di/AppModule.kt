@@ -22,10 +22,12 @@ import com.example.engagepulse.data.preferences.OnboardingManager
 import com.example.engagepulse.data.preferences.ReadingPreferencesManager
 import com.example.engagepulse.data.remote.GuardianApi
 import com.example.engagepulse.data.repository.CachedContentRepository
+import com.example.engagepulse.data.retention.ReadingStreakManager
 import com.example.engagepulse.data.retention.RecentContentManager
 import com.example.engagepulse.data.sync.CloudSyncManager
 import com.example.engagepulse.domain.repository.ContentRepository
 import com.example.engagepulse.notifications.NotificationScheduler
+import com.example.engagepulse.notifications.ReminderScheduler
 import com.example.engagepulse.observability.CrashReporter
 import com.example.engagepulse.observability.FirebaseCrashReporter
 import com.google.firebase.auth.FirebaseAuth
@@ -131,6 +133,11 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideReadingStreakManager(dataStore: DataStore<Preferences>): ReadingStreakManager =
+        ReadingStreakManager(dataStore)
+
+    @Provides
+    @Singleton
     fun provideOnboardingManager(dataStore: DataStore<Preferences>): OnboardingManager = OnboardingManager(dataStore)
 
     @Provides
@@ -188,6 +195,10 @@ object AppModule {
     fun provideNotificationScheduler(
         @ApplicationContext context: Context,
     ): NotificationScheduler = NotificationScheduler(context)
+
+    @Provides
+    @Singleton
+    fun provideReminderScheduler(scheduler: NotificationScheduler): ReminderScheduler = scheduler
 
     @Provides
     @Singleton

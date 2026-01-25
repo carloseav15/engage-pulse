@@ -10,8 +10,10 @@ import com.example.engagepulse.analytics.AnalyticsTracker
 import com.example.engagepulse.data.preferences.ReadingFont
 import com.example.engagepulse.data.preferences.ReadingPreferences
 import com.example.engagepulse.data.preferences.ReadingPreferencesManager
+import com.example.engagepulse.data.retention.ReadingStreakManager
 import com.example.engagepulse.data.retention.RecentContentManager
 import com.example.engagepulse.domain.repository.ContentRepository
+import com.example.engagepulse.notifications.ReminderScheduler
 import com.example.engagepulse.widgets.WidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,6 +33,8 @@ class DetailViewModel
         private val repository: ContentRepository,
         private val analytics: AnalyticsTracker,
         private val recentManager: RecentContentManager,
+        private val streakManager: ReadingStreakManager,
+        private val reminderScheduler: ReminderScheduler,
         private val readingPreferencesManager: ReadingPreferencesManager,
         @ApplicationContext private val appContext: Context,
     ) : ViewModel() {
@@ -82,7 +86,8 @@ class DetailViewModel
                                     AnalyticsParams.SECTION to item.section,
                                 ),
                         )
-                        recentManager.setRecent(item.id, item.title)
+                        recentManager.setRecent(item.id, item.title, readAt)
+                        streakManager.recordRead(readAt)
                         WidgetUpdater.updateRecentContentWidget(appContext)
                         DetailUiState.Content(item.copy(isRead = true, lastReadAt = readAt))
                     } else {
@@ -96,6 +101,11 @@ class DetailViewModel
             val next = current.copy(isFavorite = !current.isFavorite)
             viewModelScope.launch {
                 repository.toggleFavorite(current.id, next.isFavorite)
+                if (next.isFavorite) {
+                    reminderScheduler.scheduleSaveReminder(current.id, current.title)
+                } else {
+                    reminderScheduler.cancelSaveReminder(current.id)
+                }
                 analytics.track(
                     eventName = AnalyticsEvents.FAVORITE_TOGGLE,
                     params =

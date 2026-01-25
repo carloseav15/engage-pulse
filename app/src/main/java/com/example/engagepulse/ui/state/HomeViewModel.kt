@@ -12,10 +12,12 @@ import com.example.engagepulse.data.experiment.ExperimentManager
 import com.example.engagepulse.data.experiment.RemoteConfigFlags
 import com.example.engagepulse.data.experiment.RemoteConfigRepository
 import com.example.engagepulse.data.experiment.Variant
+import com.example.engagepulse.data.retention.ReadingStreakManager
 import com.example.engagepulse.data.retention.RecentContent
 import com.example.engagepulse.data.retention.RecentContentManager
 import com.example.engagepulse.domain.model.ContentItem
 import com.example.engagepulse.domain.repository.ContentRepository
+import com.example.engagepulse.notifications.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,8 +27,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 @HiltViewModel
@@ -38,7 +42,9 @@ class HomeViewModel
         private val remoteConfigRepository: RemoteConfigRepository,
         experimentManager: ExperimentManager,
         recentContentManager: RecentContentManager,
+        streakManager: ReadingStreakManager,
         entitlementManager: EntitlementManager,
+        private val reminderScheduler: ReminderScheduler,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
         val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -52,7 +58,20 @@ class HomeViewModel
 
         val recentFlow: StateFlow<RecentContent?> =
             recentContentManager.recentFlow
+                .map { recent ->
+                    if (recent == null) {
+                        null
+                    } else {
+                        val windowMillis = TimeUnit.HOURS.toMillis(48)
+                        val age = System.currentTimeMillis() - recent.lastReadAt
+                        if (age <= windowMillis) recent else null
+                    }
+                }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        val streakFlow: StateFlow<Int> =
+            streakManager.streakFlow
+                .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
         val flagsFlow: StateFlow<RemoteConfigFlags> =
             remoteConfigRepository.flagsFlow
@@ -105,9 +124,17 @@ class HomeViewModel
         fun toggleFavorite(
             id: String,
             isFavorite: Boolean,
+            title: String? = null,
         ) {
             viewModelScope.launch {
                 repository.toggleFavorite(id, isFavorite)
+                if (title != null) {
+                    if (isFavorite) {
+                        reminderScheduler.scheduleSaveReminder(id, title)
+                    } else {
+                        reminderScheduler.cancelSaveReminder(id)
+                    }
+                }
                 analytics.track(
                     eventName = AnalyticsEvents.FAVORITE_TOGGLE,
                     params =

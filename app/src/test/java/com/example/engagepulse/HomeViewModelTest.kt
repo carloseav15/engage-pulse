@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.paging.PagingData
 import com.example.engagepulse.analytics.AnalyticsEvents
 import com.example.engagepulse.analytics.AnalyticsTracker
+import com.example.engagepulse.data.billing.EntitlementManager
 import com.example.engagepulse.data.experiment.ExperimentManager
 import com.example.engagepulse.data.experiment.FeedCardDensity
 import com.example.engagepulse.data.experiment.RemoteConfigFlags
@@ -11,9 +12,11 @@ import com.example.engagepulse.data.experiment.RemoteConfigRepository
 import com.example.engagepulse.data.experiment.SegmentProvider
 import com.example.engagepulse.data.experiment.UserSegment
 import com.example.engagepulse.data.experiment.Variant
+import com.example.engagepulse.data.retention.ReadingStreakManager
 import com.example.engagepulse.data.retention.RecentContentManager
 import com.example.engagepulse.domain.model.ContentItem
 import com.example.engagepulse.domain.repository.ContentRepository
+import com.example.engagepulse.notifications.ReminderScheduler
 import com.example.engagepulse.ui.state.HomeUiState
 import com.example.engagepulse.ui.state.HomeViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -82,10 +85,13 @@ class HomeViewModelTest {
                         scope = scope,
                         produceFile = { dataStoreFile },
                     )
+                val entitlementManager = EntitlementManager(dataStore)
                 val remoteConfig = FakeRemoteConfigRepository()
                 val experimentManager =
                     ExperimentManager(dataStore, remoteConfig, FakeSegmentProvider())
                 val recentManager = RecentContentManager(dataStore)
+                val streakManager = ReadingStreakManager(dataStore)
+                val reminderScheduler = FakeReminderScheduler()
 
                 val viewModel =
                     HomeViewModel(
@@ -94,6 +100,9 @@ class HomeViewModelTest {
                         remoteConfigRepository = remoteConfig,
                         experimentManager = experimentManager,
                         recentContentManager = recentManager,
+                        streakManager = streakManager,
+                        entitlementManager = entitlementManager,
+                        reminderScheduler = reminderScheduler,
                     )
 
                 advanceUntilIdle()
@@ -118,10 +127,13 @@ class HomeViewModelTest {
                         scope = scope,
                         produceFile = { dataStoreFile },
                     )
+                val entitlementManager = EntitlementManager(dataStore)
                 val remoteConfig = FakeRemoteConfigRepository()
                 val experimentManager =
                     ExperimentManager(dataStore, remoteConfig, FakeSegmentProvider())
                 val recentManager = RecentContentManager(dataStore)
+                val streakManager = ReadingStreakManager(dataStore)
+                val reminderScheduler = FakeReminderScheduler()
 
                 val viewModel =
                     HomeViewModel(
@@ -130,6 +142,9 @@ class HomeViewModelTest {
                         remoteConfigRepository = remoteConfig,
                         experimentManager = experimentManager,
                         recentContentManager = recentManager,
+                        streakManager = streakManager,
+                        entitlementManager = entitlementManager,
+                        reminderScheduler = reminderScheduler,
                     )
 
                 val state = viewModel.uiState.value as HomeUiState.Content
@@ -156,10 +171,13 @@ class HomeViewModelTest {
                         scope = scope,
                         produceFile = { dataStoreFile },
                     )
+                val entitlementManager = EntitlementManager(dataStore)
                 val remoteConfig = FakeRemoteConfigRepository()
                 val experimentManager =
                     ExperimentManager(dataStore, remoteConfig, FakeSegmentProvider())
                 val recentManager = RecentContentManager(dataStore)
+                val streakManager = ReadingStreakManager(dataStore)
+                val reminderScheduler = FakeReminderScheduler()
 
                 val viewModel =
                     HomeViewModel(
@@ -168,6 +186,9 @@ class HomeViewModelTest {
                         remoteConfigRepository = remoteConfig,
                         experimentManager = experimentManager,
                         recentContentManager = recentManager,
+                        streakManager = streakManager,
+                        entitlementManager = entitlementManager,
+                        reminderScheduler = reminderScheduler,
                     )
 
                 viewModel.trackFeedLoaded(5)
@@ -330,4 +351,13 @@ private class FakeSegmentProvider : SegmentProvider {
     override fun current(): UserSegment {
         return UserSegment(language = "en", region = "us", sdkInt = 34, deviceTier = "standard")
     }
+}
+
+private class FakeReminderScheduler : ReminderScheduler {
+    override fun scheduleSaveReminder(
+        contentId: String,
+        title: String,
+    ) = Unit
+
+    override fun cancelSaveReminder(contentId: String) = Unit
 }
