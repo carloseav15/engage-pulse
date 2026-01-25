@@ -1,1 +1,81 @@
-{}
+{
+  "parameters": {
+    "experiments_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Master switch for experiment system."
+    },
+    "experiments_kill_switch": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Global kill switch to disable experiments."
+    },
+    "home_variant": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING",
+      "description": "Override home experiment variant (A/B). Empty for no override."
+    },
+    "home_experiment_rollout_percent": {
+      "defaultValue": {
+        "value": "100"
+      },
+      "valueType": "NUMBER",
+      "description": "Percent of users eligible for home experiment (0-100)."
+    },
+    "home_experiment_locale_allowlist": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING",
+      "description": "Comma-separated locale allowlist (language codes). Empty means all locales."
+    },
+    "show_sponsored_card": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Controls insertion of sponsored cards in the feed."
+    },
+    "show_continue_chip": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Toggles the Continue chip for recent content."
+    },
+    "enable_search": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Enables the search entry point on Home."
+    },
+    "feed_card_density": {
+      "defaultValue": {
+        "value": "standard"
+      },
+      "valueType": "STRING",
+      "description": "Feed card density: compact or standard."
+    },
+    "offline_banner_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Controls display of the offline banner."
+    },
+    "premium_upsell_enabled": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Shows the premium upsell card on Home."
+    }
+  }
+}
