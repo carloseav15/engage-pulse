@@ -6,7 +6,10 @@ import kotlinx.coroutines.flow.Flow
 
 sealed class HomeUiState {
     data object Loading : HomeUiState()
+
     data class Content(val pagingData: Flow<PagingData<ContentItem>>) : HomeUiState()
+
     data object Empty : HomeUiState()
+
     data class Error(val message: String) : HomeUiState()
 }

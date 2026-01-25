@@ -3,7 +3,6 @@ package com.example.engagepulse.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,7 +31,7 @@ import com.example.engagepulse.ui.state.SearchViewModel
 fun SearchScreen(
     onOpenDetail: (String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: SearchViewModel = hiltViewModel()
+    viewModel: SearchViewModel = hiltViewModel(),
 ) {
     val submittedQuery by viewModel.submittedQuery.collectAsState()
     val variant by viewModel.variantFlow.collectAsState()
@@ -40,24 +39,28 @@ fun SearchScreen(
     var query by rememberSaveable { mutableStateOf(submittedQuery) }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier =
+            modifier
+                .fillMaxSize()
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
             placeholder = { Text("Search topics") },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = { viewModel.submitQuery(query) }, modifier = Modifier.height(44.dp)) {
                 Text("Search")
             }
             if (query.isNotBlank()) {
-                Button(onClick = { query = ""; viewModel.submitQuery("") }, modifier = Modifier.height(44.dp)) {
+                Button(onClick = {
+                    query = ""
+                    viewModel.submitQuery("")
+                }, modifier = Modifier.height(44.dp)) {
                     Text("Clear")
                 }
             }
@@ -67,7 +70,7 @@ fun SearchScreen(
             Column(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("Search for topics, sources, or keywords.", style = MaterialTheme.typography.bodyMedium)
             }
@@ -75,18 +78,18 @@ fun SearchScreen(
             Column(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("No results for \"$submittedQuery\".", style = MaterialTheme.typography.bodyMedium)
             }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 items(
                     count = results.itemCount,
-                    key = results.itemKey { it.id }
+                    key = results.itemKey { it.id },
                 ) { index ->
                     val item = results[index] ?: return@items
                     FeedCard(
@@ -95,7 +98,7 @@ fun SearchScreen(
                         onRead = onOpenDetail,
                         onToggleFavorite = { id, isFavorite ->
                             viewModel.toggleFavorite(id, isFavorite)
-                        }
+                        },
                     )
                 }
             }

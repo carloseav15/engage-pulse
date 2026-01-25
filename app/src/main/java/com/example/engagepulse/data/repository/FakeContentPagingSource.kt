@@ -5,7 +5,7 @@ import androidx.paging.PagingState
 import com.example.engagepulse.domain.model.ContentItem
 
 class FakeContentPagingSource(
-    private val items: List<ContentItem>
+    private val items: List<ContentItem>,
 ) : PagingSource<Int, ContentItem>() {
     override fun getRefreshKey(state: PagingState<Int, ContentItem>): Int? {
         return state.anchorPosition?.let { position ->
@@ -24,7 +24,7 @@ class FakeContentPagingSource(
             return LoadResult.Page(
                 data = emptyList(),
                 prevKey = if (page == 0) null else page - 1,
-                nextKey = null
+                nextKey = null,
             )
         }
 
@@ -32,7 +32,7 @@ class FakeContentPagingSource(
         return LoadResult.Page(
             data = pageItems,
             prevKey = if (page == 0) null else page - 1,
-            nextKey = if (toIndex == items.size) null else page + 1
+            nextKey = if (toIndex == items.size) null else page + 1,
         )
     }
 }

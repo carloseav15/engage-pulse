@@ -7,23 +7,38 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
+import com.example.engagepulse.ui.screens.CollectionDetailScreen
+import com.example.engagepulse.ui.screens.CollectionsScreen
 import com.example.engagepulse.ui.screens.DetailScreen
 import com.example.engagepulse.ui.screens.FavoritesScreen
 import com.example.engagepulse.ui.screens.HistoryScreen
 import com.example.engagepulse.ui.screens.HomeScreen
+import com.example.engagepulse.ui.screens.NotificationPreferencesScreen
+import com.example.engagepulse.ui.screens.OnboardingScreen
+import com.example.engagepulse.ui.screens.PremiumScreen
 import com.example.engagepulse.ui.screens.SearchScreen
 import com.example.engagepulse.ui.screens.WebViewScreen
 
 @Composable
 fun EngagePulseNavGraph(
     navController: NavHostController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     NavHost(
         navController = navController,
         startDestination = EngagePulseDestinations.Home.route,
-        modifier = modifier
+        modifier = modifier,
     ) {
+        composable(EngagePulseDestinations.Onboarding.route) {
+            OnboardingScreen(
+                onFinish = {
+                    navController.navigate(EngagePulseDestinations.Home.route) {
+                        popUpTo(EngagePulseDestinations.Onboarding.route) { inclusive = true }
+                    }
+                },
+            )
+        }
         composable(EngagePulseDestinations.Home.route) {
             HomeScreen(
                 onOpenDetail = { itemId ->
@@ -34,27 +49,75 @@ fun EngagePulseNavGraph(
                 },
                 onOpenSearch = { query ->
                     navController.navigate(EngagePulseDestinations.searchRoute(query))
-                }
+                },
+                onOpenNotificationPrefs = {
+                    navController.navigate(EngagePulseDestinations.NotificationPrefs.route)
+                },
+                onOpenCollections = {
+                    navController.navigate(EngagePulseDestinations.Collections.route)
+                },
+                onOpenPremium = {
+                    navController.navigate(EngagePulseDestinations.Premium.route)
+                },
+            )
+        }
+        composable(EngagePulseDestinations.Collections.route) {
+            CollectionsScreen(
+                onOpenCollection = { id ->
+                    navController.navigate(EngagePulseDestinations.collectionRoute(id))
+                },
+            )
+        }
+        composable(
+            route = EngagePulseDestinations.CollectionDetail.route,
+            arguments =
+                listOf(
+                    navArgument(EngagePulseDestinations.CollectionDetail.argument) {
+                        type = NavType.StringType
+                    },
+                ),
+        ) {
+            CollectionDetailScreen(
+                onOpenDetail = { itemId ->
+                    navController.navigate(EngagePulseDestinations.detailRoute(itemId))
+                },
+            )
+        }
+        composable(EngagePulseDestinations.NotificationPrefs.route) {
+            NotificationPreferencesScreen(
+                onDone = { navController.popBackStack() },
             )
         }
         composable(
             route = EngagePulseDestinations.Detail.route,
-            arguments = listOf(navArgument(EngagePulseDestinations.Detail.argument) {
-                type = NavType.StringType
-            })
+            arguments =
+                listOf(
+                    navArgument(EngagePulseDestinations.Detail.argument) {
+                        type = NavType.StringType
+                    },
+                ),
+            deepLinks =
+                listOf(
+                    navDeepLink {
+                        uriPattern = "engagepulse://content/{itemId}"
+                    },
+                ),
         ) {
             DetailScreen(
                 onOpenLink = { url ->
                     navController.navigate(EngagePulseDestinations.webViewRoute(url))
                 },
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
             )
         }
         composable(
             route = EngagePulseDestinations.WebView.route,
-            arguments = listOf(navArgument(EngagePulseDestinations.WebView.argument) {
-                type = NavType.StringType
-            })
+            arguments =
+                listOf(
+                    navArgument(EngagePulseDestinations.WebView.argument) {
+                        type = NavType.StringType
+                    },
+                ),
         ) { backStackEntry ->
             val rawUrl = backStackEntry.arguments?.getString(EngagePulseDestinations.WebView.argument).orEmpty()
             val url = android.net.Uri.decode(rawUrl)
@@ -69,26 +132,35 @@ fun EngagePulseNavGraph(
                     navController.navigate(EngagePulseDestinations.Home.route) {
                         popUpTo(EngagePulseDestinations.Home.route) { inclusive = true }
                     }
-                }
+                },
             )
         }
         composable(EngagePulseDestinations.History.route) {
             HistoryScreen(
                 onOpenDetail = { itemId ->
                     navController.navigate(EngagePulseDestinations.detailRoute(itemId))
-                }
+                },
             )
         }
         composable(
             route = EngagePulseDestinations.Search.route,
-            arguments = listOf(navArgument(EngagePulseDestinations.Search.argument) {
-                type = NavType.StringType
-            })
+            arguments =
+                listOf(
+                    navArgument(EngagePulseDestinations.Search.argument) {
+                        type = NavType.StringType
+                    },
+                ),
         ) { backStackEntry ->
             SearchScreen(
                 onOpenDetail = { itemId ->
                     navController.navigate(EngagePulseDestinations.detailRoute(itemId))
-                }
+                },
+            )
+        }
+        composable(EngagePulseDestinations.Premium.route) {
+            PremiumScreen(
+                onStartTrial = { navController.popBackStack() },
+                onRestore = { navController.popBackStack() },
             )
         }
     }

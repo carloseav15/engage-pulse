@@ -1,7 +1,7 @@
 package com.example.engagepulse.data.remote
 
 data class GuardianSearchResponse(
-    val response: GuardianSearchData
+    val response: GuardianSearchData,
 )
 
 data class GuardianSearchData(
@@ -11,16 +11,16 @@ data class GuardianSearchData(
     val pageSize: Int,
     val currentPage: Int,
     val pages: Int,
-    val results: List<GuardianContent>
+    val results: List<GuardianContent>,
 )
 
 data class GuardianItemResponse(
-    val response: GuardianItemData
+    val response: GuardianItemData,
 )
 
 data class GuardianItemData(
     val status: String,
-    val content: GuardianContent?
+    val content: GuardianContent?,
 )
 
 data class GuardianContent(
@@ -31,12 +31,12 @@ data class GuardianContent(
     val webPublicationDate: String,
     val webTitle: String,
     val webUrl: String,
-    val fields: GuardianFields? = null
+    val fields: GuardianFields? = null,
 )
 
 data class GuardianFields(
     val bodyText: String? = null,
     val trailText: String? = null,
     val thumbnail: String? = null,
-    val byline: String? = null
+    val byline: String? = null,
 )

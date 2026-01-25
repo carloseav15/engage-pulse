@@ -7,12 +7,15 @@ import androidx.room.Query
 
 @Dao
 interface RemoteKeysDao {
-    @Query("SELECT * FROM remote_keys WHERE contentId = :contentId")
-    suspend fun remoteKeysById(contentId: String): RemoteKeys?
+    @Query("SELECT * FROM remote_keys WHERE contentId = :contentId AND streamKey = :streamKey")
+    suspend fun remoteKeysById(
+        contentId: String,
+        streamKey: String,
+    ): RemoteKeys?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(keys: List<RemoteKeys>)
 
-    @Query("DELETE FROM remote_keys")
-    suspend fun clearRemoteKeys()
+    @Query("DELETE FROM remote_keys WHERE streamKey = :streamKey")
+    suspend fun clearRemoteKeys(streamKey: String)
 }

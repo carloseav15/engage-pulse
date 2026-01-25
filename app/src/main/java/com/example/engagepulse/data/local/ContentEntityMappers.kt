@@ -5,9 +5,10 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 
-private val inputFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
-    timeZone = TimeZone.getTimeZone("UTC")
-}
+private val inputFormat =
+    SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
 private val outputFormat = SimpleDateFormat("MMM d, yyyy", Locale.US)
 
 private fun formatDate(iso: String): String {
@@ -20,12 +21,13 @@ fun ContentEntity.toDomain(): ContentItem {
         title = title,
         body = body,
         source = source,
+        section = section,
         author = author,
         publishedAt = formatDate(publishedAt),
         imageUrl = imageUrl,
         linkUrl = linkUrl,
         isFavorite = isFavorite,
         isRead = isRead,
-        lastReadAt = lastReadAt
+        lastReadAt = lastReadAt,
     )
 }

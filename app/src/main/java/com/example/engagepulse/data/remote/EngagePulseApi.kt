@@ -13,13 +13,13 @@ interface GuardianApi {
         @Query("section") section: String?,
         @Query("q") query: String?,
         @Query("order-by") orderBy: String,
-        @Query("api-key") apiKey: String
+        @Query("api-key") apiKey: String,
     ): GuardianSearchResponse
 
     @GET("{id}")
     suspend fun fetchItem(
         @Path(value = "id", encoded = true) id: String,
         @Query("show-fields") showFields: String,
-        @Query("api-key") apiKey: String
+        @Query("api-key") apiKey: String,
     ): GuardianItemResponse
 }

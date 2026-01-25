@@ -1,38 +1,48 @@
 package com.example.engagepulse.data.repository
 
+import androidx.paging.ExperimentalPagingApi
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
-import androidx.paging.ExperimentalPagingApi
+import androidx.room.withTransaction
+import com.example.engagepulse.BuildConfig
 import com.example.engagepulse.data.local.ContentDatabase
 import com.example.engagepulse.data.local.toDomain
-import com.example.engagepulse.BuildConfig
 import com.example.engagepulse.data.remote.GuardianApi
 import com.example.engagepulse.data.remote.toEntity
+import com.example.engagepulse.data.sync.CloudSyncManager
 import com.example.engagepulse.domain.model.ContentItem
 import com.example.engagepulse.domain.repository.ContentRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.UUID
 
 class CachedContentRepository(
     private val api: GuardianApi,
-    private val database: ContentDatabase
+    private val database: ContentDatabase,
+    private val syncManager: CloudSyncManager,
 ) : ContentRepository {
     private val dao = database.contentDao()
+    private val favoriteDao = database.favoriteDao()
     private val apiKey = BuildConfig.GUARDIAN_API_KEY
 
     @OptIn(ExperimentalPagingApi::class)
-    override fun observeFeed(section: String?, query: String?): Flow<PagingData<ContentItem>> {
+    override fun observeFeed(
+        section: String?,
+        query: String?,
+    ): Flow<PagingData<ContentItem>> {
+        val streamKey = buildStreamKey(section, query)
         return Pager(
-            config = PagingConfig(
-                pageSize = 20,
-                initialLoadSize = 20,
-                prefetchDistance = 5,
-                enablePlaceholders = false
-            ),
-            remoteMediator = ContentRemoteMediator(database, api, section, query),
-            pagingSourceFactory = { dao.pagingSource() }
+            config =
+                PagingConfig(
+                    pageSize = 20,
+                    initialLoadSize = 20,
+                    prefetchDistance = 5,
+                    enablePlaceholders = false,
+                ),
+            remoteMediator = ContentRemoteMediator(database, api, section, query, streamKey),
+            pagingSourceFactory = { dao.pagingSource() },
         ).flow.map { pagingData ->
             pagingData.map { entity -> entity.toDomain() }
         }
@@ -40,13 +50,29 @@ class CachedContentRepository(
 
     override fun observeFavorites(): Flow<PagingData<ContentItem>> {
         return Pager(
-            config = PagingConfig(
-                pageSize = 20,
-                initialLoadSize = 20,
-                prefetchDistance = 5,
-                enablePlaceholders = false
-            ),
-            pagingSourceFactory = { dao.favoritesPagingSource() }
+            config =
+                PagingConfig(
+                    pageSize = 20,
+                    initialLoadSize = 20,
+                    prefetchDistance = 5,
+                    enablePlaceholders = false,
+                ),
+            pagingSourceFactory = { dao.favoritesPagingSource() },
+        ).flow.map { pagingData ->
+            pagingData.map { entity -> entity.toDomain() }
+        }
+    }
+
+    override fun observePersonalizedFeed(): Flow<PagingData<ContentItem>> {
+        return Pager(
+            config =
+                PagingConfig(
+                    pageSize = 20,
+                    initialLoadSize = 20,
+                    prefetchDistance = 5,
+                    enablePlaceholders = false,
+                ),
+            pagingSourceFactory = { dao.personalizedPagingSource() },
         ).flow.map { pagingData ->
             pagingData.map { entity -> entity.toDomain() }
         }
@@ -54,25 +80,46 @@ class CachedContentRepository(
 
     override fun observeSearch(query: String): Flow<PagingData<ContentItem>> {
         return Pager(
-            config = PagingConfig(
-                pageSize = 20,
-                initialLoadSize = 20,
-                prefetchDistance = 5,
-                enablePlaceholders = false
-            ),
-            pagingSourceFactory = { RemoteContentPagingSource(api, section = null, query = query) }
+            config =
+                PagingConfig(
+                    pageSize = 20,
+                    initialLoadSize = 20,
+                    prefetchDistance = 5,
+                    enablePlaceholders = false,
+                ),
+            pagingSourceFactory = { RemoteContentPagingSource(api, section = null, query = query) },
         ).flow
     }
 
     override fun observeHistory(): Flow<PagingData<ContentItem>> {
         return Pager(
-            config = PagingConfig(
-                pageSize = 20,
-                initialLoadSize = 20,
-                prefetchDistance = 5,
-                enablePlaceholders = false
-            ),
-            pagingSourceFactory = { dao.historyPagingSource() }
+            config =
+                PagingConfig(
+                    pageSize = 20,
+                    initialLoadSize = 20,
+                    prefetchDistance = 5,
+                    enablePlaceholders = false,
+                ),
+            pagingSourceFactory = { dao.historyPagingSource() },
+        ).flow.map { pagingData ->
+            pagingData.map { entity -> entity.toDomain() }
+        }
+    }
+
+    override fun observeCollections(): Flow<List<com.example.engagepulse.data.local.CollectionSummary>> {
+        return database.collectionDao().observeCollections()
+    }
+
+    override fun observeCollectionItems(collectionId: String): Flow<PagingData<ContentItem>> {
+        return Pager(
+            config =
+                PagingConfig(
+                    pageSize = 20,
+                    initialLoadSize = 20,
+                    prefetchDistance = 5,
+                    enablePlaceholders = false,
+                ),
+            pagingSourceFactory = { database.collectionDao().collectionPagingSource(collectionId) },
         ).flow.map { pagingData ->
             pagingData.map { entity -> entity.toDomain() }
         }
@@ -80,29 +127,32 @@ class CachedContentRepository(
 
     override suspend fun refresh() {
         if (apiKey.isBlank()) return
-        val posts = api.search(
-            page = 1,
-            pageSize = 40,
-            showFields = GuardianRequestDefaults.showFields,
-            section = null,
-            query = null,
-            orderBy = GuardianRequestDefaults.orderBy,
-            apiKey = apiKey
-        ).response.results
-        val favoriteIds = dao.getFavoriteIds().toSet()
-        val readStates = if (posts.isEmpty()) {
-            emptyMap()
-        } else {
-            dao.getReadStates(posts.map { it.id }).associateBy { it.id }
-        }
-        val entities = posts.map { post ->
-            val readState = readStates[post.id]
-            post.toEntity(
-                isFavorite = favoriteIds.contains(post.id.toString()),
-                isRead = readState?.isRead ?: false,
-                lastReadAt = readState?.lastReadAt ?: 0L
-            )
-        }
+        val posts =
+            api.search(
+                page = 1,
+                pageSize = 40,
+                showFields = GuardianRequestDefaults.showFields,
+                section = null,
+                query = null,
+                orderBy = GuardianRequestDefaults.orderBy,
+                apiKey = apiKey,
+            ).response.results
+        val favoriteIds = favoriteDao.getFavoriteIds().toSet()
+        val readStates =
+            if (posts.isEmpty()) {
+                emptyMap()
+            } else {
+                dao.getReadStates(posts.map { it.id }).associateBy { it.id }
+            }
+        val entities =
+            posts.map { post ->
+                val readState = readStates[post.id]
+                post.toEntity(
+                    isFavorite = favoriteIds.contains(post.id.toString()),
+                    isRead = readState?.isRead ?: false,
+                    lastReadAt = readState?.lastReadAt ?: 0L,
+                )
+            }
         dao.upsertAll(entities)
     }
 
@@ -113,28 +163,118 @@ class CachedContentRepository(
         if (cached != null) return cached
 
         if (apiKey.isBlank()) return null
-        val networkResult = runCatching {
-            api.fetchItem(
-                id = id,
-                showFields = GuardianRequestDefaults.showFields,
-                apiKey = apiKey
-            )
-        }.getOrNull()?.response?.content ?: return null
+        val networkResult =
+            runCatching {
+                api.fetchItem(
+                    id = id,
+                    showFields = GuardianRequestDefaults.showFields,
+                    apiKey = apiKey,
+                )
+            }.getOrNull()?.response?.content ?: return null
         val readState = dao.getReadStates(listOf(id)).firstOrNull()
-        val entity = networkResult.toEntity(
-            isFavorite = false,
-            isRead = readState?.isRead ?: false,
-            lastReadAt = readState?.lastReadAt ?: 0L
-        )
+        val isFavorite = favoriteDao.isFavorite(id)
+        val entity =
+            networkResult.toEntity(
+                isFavorite = isFavorite,
+                isRead = readState?.isRead ?: false,
+                lastReadAt = readState?.lastReadAt ?: 0L,
+            )
         dao.upsert(entity)
         return entity.toDomain()
     }
 
-    override suspend fun toggleFavorite(id: String, isFavorite: Boolean) {
-        dao.updateFavorite(id, isFavorite)
+    override suspend fun toggleFavorite(
+        id: String,
+        isFavorite: Boolean,
+    ) {
+        database.withTransaction {
+            dao.updateFavorite(id, isFavorite)
+            if (isFavorite) {
+                favoriteDao.upsert(
+                    com.example.engagepulse.data.local.FavoriteEntity(
+                        id = id,
+                        createdAt = System.currentTimeMillis(),
+                    ),
+                )
+            } else {
+                favoriteDao.delete(id)
+            }
+        }
+        runCatching { syncManager.pushFavorite(id, isFavorite) }
+        val section = dao.getSectionById(id)
+        if (section != null) {
+            updateTopicWeight(section, if (isFavorite) 3 else -1)
+        }
     }
 
-    override suspend fun markRead(id: String, readAt: Long) {
+    override suspend fun markRead(
+        id: String,
+        readAt: Long,
+    ) {
         dao.updateRead(id, true, readAt)
+        val section = dao.getSectionById(id)
+        if (section != null) {
+            updateTopicWeight(section, 1)
+        }
+    }
+
+    override suspend fun createCollection(name: String): String {
+        val id = UUID.randomUUID().toString()
+        val entity =
+            com.example.engagepulse.data.local.CollectionEntity(
+                id = id,
+                name = name.trim(),
+                createdAt = System.currentTimeMillis(),
+            )
+        database.collectionDao().insertCollection(entity)
+        runCatching { syncManager.pushCollection(entity) }
+        return id
+    }
+
+    override suspend fun addToCollection(
+        contentId: String,
+        collectionId: String,
+    ) {
+        database.collectionDao().addToCollection(
+            com.example.engagepulse.data.local.ContentCollectionCrossRef(
+                contentId = contentId,
+                collectionId = collectionId,
+            ),
+        )
+        runCatching { syncManager.pushCollectionItemAdded(contentId, collectionId) }
+    }
+
+    override suspend fun removeFromCollection(
+        contentId: String,
+        collectionId: String,
+    ) {
+        database.collectionDao().removeFromCollection(contentId, collectionId)
+        runCatching { syncManager.pushCollectionItemRemoved(contentId, collectionId) }
+    }
+
+    override suspend fun getCollectionsForContent(
+        contentId: String,
+    ): List<com.example.engagepulse.data.local.CollectionEntity> {
+        return database.collectionDao().getCollectionsForContent(contentId)
+    }
+
+    private suspend fun updateTopicWeight(
+        section: String,
+        delta: Int,
+    ) {
+        val normalized = section.trim().lowercase()
+        val current = database.topicWeightDao().getWeight(normalized) ?: 0
+        database.topicWeightDao().upsert(
+            com.example.engagepulse.data.local.TopicWeight(normalized, current + delta),
+        )
+    }
+
+    private fun buildStreamKey(
+        section: String?,
+        query: String?,
+    ): String {
+        val normalizedSection = section?.trim()?.lowercase() ?: "latest"
+        val normalizedQuery = query?.trim()?.lowercase().orEmpty()
+        return "feed|section=$normalizedSection|query=$normalizedQuery"
     }
 }

@@ -12,9 +12,10 @@ import java.io.IOException
 class RemoteContentPagingSource(
     private val api: GuardianApi,
     private val section: String?,
-    private val query: String?
+    private val query: String?,
 ) : PagingSource<Int, ContentItem>() {
     private val apiKey = BuildConfig.GUARDIAN_API_KEY
+
     override fun getRefreshKey(state: PagingState<Int, ContentItem>): Int? {
         return state.anchorPosition?.let { position ->
             state.closestPageToPosition(position)?.prevKey?.plus(1)
@@ -28,21 +29,22 @@ class RemoteContentPagingSource(
             if (apiKey.isBlank()) {
                 return LoadResult.Error(IllegalStateException("Missing GUARDIAN_API_KEY"))
             }
-            val response = api.search(
-                page = page,
-                pageSize = params.loadSize,
-                showFields = GuardianRequestDefaults.showFields,
-                section = section,
-                query = query,
-                orderBy = GuardianRequestDefaults.orderBy,
-                apiKey = apiKey
-            )
+            val response =
+                api.search(
+                    page = page,
+                    pageSize = params.loadSize,
+                    showFields = GuardianRequestDefaults.showFields,
+                    section = section,
+                    query = query,
+                    orderBy = GuardianRequestDefaults.orderBy,
+                    apiKey = apiKey,
+                )
             val items = response.response.results.map { it.toDomain() }
             val endReached = response.response.currentPage >= response.response.pages
             LoadResult.Page(
                 data = items,
                 prevKey = if (page == 1) null else page - 1,
-                nextKey = if (endReached) null else page + 1
+                nextKey = if (endReached) null else page + 1,
             )
         } catch (exception: IOException) {
             LoadResult.Error(exception)

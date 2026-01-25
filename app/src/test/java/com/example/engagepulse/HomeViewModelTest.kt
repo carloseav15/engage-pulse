@@ -7,18 +7,24 @@ import com.example.engagepulse.data.experiment.ExperimentManager
 import com.example.engagepulse.data.experiment.FeedCardDensity
 import com.example.engagepulse.data.experiment.RemoteConfigFlags
 import com.example.engagepulse.data.experiment.RemoteConfigRepository
+import com.example.engagepulse.data.experiment.SegmentProvider
+import com.example.engagepulse.data.experiment.UserSegment
 import com.example.engagepulse.data.experiment.Variant
 import com.example.engagepulse.data.retention.RecentContentManager
 import com.example.engagepulse.domain.model.ContentItem
 import com.example.engagepulse.domain.repository.ContentRepository
 import com.example.engagepulse.ui.state.HomeUiState
 import com.example.engagepulse.ui.state.HomeViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -28,6 +34,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.util.UUID
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -44,57 +51,79 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `when repository returns paging data, ui state becomes content`() = runTest {
-        val repository = FakeRepository(
-            feed = listOf(
-                ContentItem(
-                    id = "1",
-                    title = "Title",
-                    body = "Body",
-                    source = "Source",
-                    author = "Author",
-                    publishedAt = "Jan 1, 2026",
-                    imageUrl = "https://example.com/1.jpg",
-                    linkUrl = "https://example.com/1"
+    fun `when repository returns paging data, ui state becomes content`() =
+        runTest {
+            val repository =
+                FakeRepository(
+                    feed =
+                        listOf(
+                            ContentItem(
+                                id = "1",
+                                title = "Title",
+                                body = "Body",
+                                source = "Source",
+                                section = "Technology",
+                                author = "Author",
+                                publishedAt = "Jan 1, 2026",
+                                imageUrl = "https://example.com/1.jpg",
+                                linkUrl = "https://example.com/1",
+                            ),
+                        ),
                 )
-            )
-        )
-        val analytics = FakeAnalytics()
-        val dataStore = PreferenceDataStoreFactory.create(
-            produceFile = {
-                File.createTempFile("engagepulse_test", ".preferences")
+            val analytics = FakeAnalytics()
+            val tempDir = createTempDir(prefix = "engagepulse_test")
+            val dataStoreFile = File(tempDir, "prefs_${UUID.randomUUID()}.preferences_pb")
+            val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+            try {
+                val dataStore =
+                    PreferenceDataStoreFactory.create(
+                        scope = scope,
+                        produceFile = { dataStoreFile },
+                    )
+                val remoteConfig = FakeRemoteConfigRepository()
+                val experimentManager =
+                    ExperimentManager(dataStore, remoteConfig, FakeSegmentProvider())
+                val recentManager = RecentContentManager(dataStore)
+
+                val viewModel =
+                    HomeViewModel(
+                        repository = repository,
+                        analytics = analytics,
+                        remoteConfigRepository = remoteConfig,
+                        experimentManager = experimentManager,
+                        recentContentManager = recentManager,
+                    )
+
+                advanceUntilIdle()
+
+                assertTrue(viewModel.uiState.value is HomeUiState.Content)
+            } finally {
+                scope.cancel()
             }
-        )
-        val remoteConfig = FakeRemoteConfigRepository()
-        val experimentManager = ExperimentManager(dataStore, remoteConfig)
-        val recentManager = RecentContentManager(dataStore)
-
-        val viewModel = HomeViewModel(
-            repository = repository,
-            analytics = analytics,
-            remoteConfigRepository = remoteConfig,
-            experimentManager = experimentManager,
-            recentContentManager = recentManager
-        )
-
-        advanceUntilIdle()
-
-        assertTrue(viewModel.uiState.value is HomeUiState.Content)
-    }
+        }
 }
 
 private class FakeRepository(
-    private val feed: List<ContentItem>
+    private val feed: List<ContentItem>,
 ) : ContentRepository {
-    override fun observeFeed(section: String?, query: String?): Flow<PagingData<ContentItem>> =
-        flowOf(PagingData.from(feed))
+    override fun observeFeed(
+        section: String?,
+        query: String?,
+    ): Flow<PagingData<ContentItem>> = flowOf(PagingData.from(feed))
 
-    override fun observeSearch(query: String): Flow<PagingData<ContentItem>> =
-        flowOf(PagingData.from(feed))
+    override fun observeSearch(query: String): Flow<PagingData<ContentItem>> = flowOf(PagingData.from(feed))
+
+    override fun observePersonalizedFeed(): Flow<PagingData<ContentItem>> = flowOf(PagingData.from(feed))
 
     override fun observeFavorites(): Flow<PagingData<ContentItem>> = flowOf(PagingData.from(emptyList()))
 
     override fun observeHistory(): Flow<PagingData<ContentItem>> = flowOf(PagingData.from(emptyList()))
+
+    override fun observeCollections(): Flow<List<com.example.engagepulse.data.local.CollectionSummary>> =
+        flowOf(emptyList())
+
+    override fun observeCollectionItems(collectionId: String): Flow<PagingData<ContentItem>> =
+        flowOf(PagingData.from(emptyList()))
 
     override suspend fun refresh() = Unit
 
@@ -102,26 +131,62 @@ private class FakeRepository(
 
     override suspend fun getById(id: String): ContentItem? = feed.firstOrNull { it.id == id }
 
-    override suspend fun toggleFavorite(id: String, isFavorite: Boolean) = Unit
+    override suspend fun toggleFavorite(
+        id: String,
+        isFavorite: Boolean,
+    ) = Unit
 
-    override suspend fun markRead(id: String, readAt: Long) = Unit
+    override suspend fun markRead(
+        id: String,
+        readAt: Long,
+    ) = Unit
+
+    override suspend fun createCollection(name: String): String = ""
+
+    override suspend fun addToCollection(
+        contentId: String,
+        collectionId: String,
+    ) = Unit
+
+    override suspend fun removeFromCollection(
+        contentId: String,
+        collectionId: String,
+    ) = Unit
+
+    override suspend fun getCollectionsForContent(
+        contentId: String,
+    ): List<com.example.engagepulse.data.local.CollectionEntity> = emptyList()
 }
 
 private class FakeAnalytics : AnalyticsTracker {
-    override fun track(eventName: String, params: Map<String, String>) = Unit
+    override fun track(
+        eventName: String,
+        params: Map<String, String>,
+    ) = Unit
 }
 
 private class FakeRemoteConfigRepository : RemoteConfigRepository {
-    override val flagsFlow = MutableStateFlow(
-        RemoteConfigFlags(
-            homeVariantOverride = Variant.A,
-            showSponsoredCard = true,
-            showContinueChip = true,
-            enableSearch = false,
-            feedCardDensity = FeedCardDensity.Standard,
-            offlineBannerEnabled = true
+    override val flagsFlow =
+        MutableStateFlow(
+            RemoteConfigFlags(
+                experimentsEnabled = true,
+                homeVariantOverride = Variant.A,
+                homeExperimentRolloutPercent = 100,
+                homeExperimentLocaleAllowlist = emptySet(),
+                showSponsoredCard = true,
+                showContinueChip = true,
+                enableSearch = false,
+                feedCardDensity = FeedCardDensity.Standard,
+                offlineBannerEnabled = true,
+                premiumUpsellEnabled = false,
+            ),
         )
-    )
 
     override fun refresh() = Unit
+}
+
+private class FakeSegmentProvider : SegmentProvider {
+    override fun current(): UserSegment {
+        return UserSegment(language = "en", region = "us", sdkInt = 34, deviceTier = "standard")
+    }
 }

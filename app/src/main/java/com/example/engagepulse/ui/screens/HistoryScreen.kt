@@ -25,18 +25,19 @@ import com.example.engagepulse.ui.state.HistoryViewModel
 fun HistoryScreen(
     onOpenDetail: (String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: HistoryViewModel = hiltViewModel()
+    viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val items = viewModel.historyFlow.collectAsLazyPagingItems()
     val variant by viewModel.variantFlow.collectAsState()
 
     if (items.itemCount == 0) {
         Column(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(16.dp),
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
             verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(text = "No reading history yet.", style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(8.dp))
@@ -46,14 +47,15 @@ fun HistoryScreen(
     }
 
     LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier =
+            modifier
+                .fillMaxSize()
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         items(
             count = items.itemCount,
-            key = items.itemKey { it.id }
+            key = items.itemKey { it.id },
         ) { index ->
             val item = items[index] ?: return@items
             FeedCard(
@@ -62,7 +64,7 @@ fun HistoryScreen(
                 onRead = onOpenDetail,
                 onToggleFavorite = { id, isFavorite ->
                     viewModel.toggleFavorite(id, isFavorite)
-                }
+                },
             )
         }
     }

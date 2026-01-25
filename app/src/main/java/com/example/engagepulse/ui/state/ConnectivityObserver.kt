@@ -16,24 +16,26 @@ class ConnectivityObserver(context: Context) {
     private val _isOnline = MutableStateFlow(isCurrentlyOnline())
     val isOnline: StateFlow<Boolean> = _isOnline.asStateFlow()
 
-    private val callback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) {
-            _isOnline.value = true
-        }
+    private val callback =
+        object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                _isOnline.value = true
+            }
 
-        override fun onLost(network: Network) {
-            _isOnline.value = isCurrentlyOnline()
-        }
+            override fun onLost(network: Network) {
+                _isOnline.value = isCurrentlyOnline()
+            }
 
-        override fun onUnavailable() {
-            _isOnline.value = false
+            override fun onUnavailable() {
+                _isOnline.value = false
+            }
         }
-    }
 
     init {
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
+        val request =
+            NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build()
         connectivityManager.registerNetworkCallback(request, callback)
     }
 

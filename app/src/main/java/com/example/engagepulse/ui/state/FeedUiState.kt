@@ -5,5 +5,5 @@ import com.example.engagepulse.domain.model.ContentItem
 data class FeedUiState(
     val isLoading: Boolean = false,
     val items: List<ContentItem> = emptyList(),
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
 )

@@ -52,8 +52,21 @@ All events are logged through a simple `AnalyticsTracker` abstraction (default l
 2. Sync Gradle.
 3. Add your Guardian API key to `local.properties`:
    - `GUARDIAN_API_KEY=your_key_here`
-4. Run `./gradlew assembleDebug` or click Run in Android Studio.
-5. Launch on an emulator/device.
+4. In Firebase Console, enable:
+   - Authentication → Anonymous
+   - Firestore Database (for collections/favorites sync)
+5. Run `./gradlew assembleDebug` or click Run in Android Studio.
+6. Launch on an emulator/device.
+
+## Firebase emulators (local dev + tests)
+If you want Firestore sync tests to run locally, start Firebase emulators:
+1. Install Firebase CLI: `npm i -g firebase-tools`
+2. In the project root, initialize emulators (Auth + Firestore):
+   - `firebase init emulators`
+3. Start emulators:
+   - `firebase emulators:start --only auth,firestore`
+
+The `FirestoreSyncTest` will automatically skip if emulators are not running.
 
 ## Project tour
 - `app/src/main/java/com/example/engagepulse/ui/` — Compose screens, navigation, UI state

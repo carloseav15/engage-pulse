@@ -10,18 +10,22 @@ import androidx.compose.ui.viewinterop.AndroidView
 @Composable
 fun WebViewScreen(
     url: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     AndroidView(
         modifier = modifier.fillMaxSize(),
         factory = { context ->
             WebView(context).apply {
                 settings.javaScriptEnabled = true
-                webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
-                        return false
+                webViewClient =
+                    object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView,
+                            url: String,
+                        ): Boolean {
+                            return false
+                        }
                     }
-                }
                 loadUrl(url)
             }
         },
@@ -29,6 +33,6 @@ fun WebViewScreen(
             if (webView.url != url) {
                 webView.loadUrl(url)
             }
-        }
+        },
     )
 }

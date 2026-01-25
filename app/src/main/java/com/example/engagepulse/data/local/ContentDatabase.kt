@@ -4,11 +4,25 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [ContentEntity::class, RemoteKeys::class],
-    version = 6,
-    exportSchema = false
+    entities = [
+        ContentEntity::class,
+        FavoriteEntity::class,
+        RemoteKeys::class,
+        TopicWeight::class,
+        CollectionEntity::class,
+        ContentCollectionCrossRef::class,
+    ],
+    version = 10,
+    exportSchema = false,
 )
 abstract class ContentDatabase : RoomDatabase() {
     abstract fun contentDao(): ContentDao
+
+    abstract fun favoriteDao(): FavoriteDao
+
     abstract fun remoteKeysDao(): RemoteKeysDao
+
+    abstract fun topicWeightDao(): TopicWeightDao
+
+    abstract fun collectionDao(): CollectionDao
 }

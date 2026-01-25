@@ -3,94 +3,126 @@ package com.example.engagepulse.ui.state
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
+import com.example.engagepulse.analytics.AnalyticsEvents
+import com.example.engagepulse.analytics.AnalyticsParams
 import com.example.engagepulse.analytics.AnalyticsTracker
+import com.example.engagepulse.data.experiment.ExperimentManager
 import com.example.engagepulse.data.experiment.RemoteConfigFlags
 import com.example.engagepulse.data.experiment.RemoteConfigRepository
-import com.example.engagepulse.data.experiment.ExperimentManager
 import com.example.engagepulse.data.experiment.Variant
 import com.example.engagepulse.data.retention.RecentContent
 import com.example.engagepulse.data.retention.RecentContentManager
 import com.example.engagepulse.domain.repository.ContentRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import dagger.hilt.android.lifecycle.HiltViewModel
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(
-    private val repository: ContentRepository,
-    private val analytics: AnalyticsTracker,
-    private val remoteConfigRepository: RemoteConfigRepository,
-    experimentManager: ExperimentManager,
-    recentContentManager: RecentContentManager
-) : ViewModel() {
-    private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
-    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+class HomeViewModel
+    @Inject
+    constructor(
+        private val repository: ContentRepository,
+        private val analytics: AnalyticsTracker,
+        private val remoteConfigRepository: RemoteConfigRepository,
+        experimentManager: ExperimentManager,
+        recentContentManager: RecentContentManager,
+    ) : ViewModel() {
+        private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
+        val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    private val _section = MutableStateFlow<String?>(null)
-    val section: StateFlow<String?> = _section.asStateFlow()
+        private val _section = MutableStateFlow<String?>(null)
+        val section: StateFlow<String?> = _section.asStateFlow()
 
-    val variantFlow: StateFlow<Variant> = experimentManager.variantFlow
-        .stateIn(viewModelScope, SharingStarted.Eagerly, Variant.A)
+        val variantFlow: StateFlow<Variant> =
+            experimentManager.variantFlow
+                .stateIn(viewModelScope, SharingStarted.Eagerly, Variant.A)
 
-    val recentFlow: StateFlow<RecentContent?> = recentContentManager.recentFlow
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        val recentFlow: StateFlow<RecentContent?> =
+            recentContentManager.recentFlow
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val flagsFlow: StateFlow<RemoteConfigFlags> = remoteConfigRepository.flagsFlow
-        .stateIn(viewModelScope, SharingStarted.Eagerly, remoteConfigRepository.flagsFlow.value)
+        val flagsFlow: StateFlow<RemoteConfigFlags> =
+            remoteConfigRepository.flagsFlow
+                .stateIn(viewModelScope, SharingStarted.Eagerly, remoteConfigRepository.flagsFlow.value)
 
-    private val pagingFlow = section
-        .flatMapLatest { repository.observeFeed(it, null) }
-        .cachedIn(viewModelScope)
+        private val pagingFlow =
+            section
+                .flatMapLatest {
+                    if (it == "for_you") {
+                        repository.observePersonalizedFeed()
+                    } else {
+                        repository.observeFeed(it, null)
+                    }
+                }
+                .cachedIn(viewModelScope)
 
-    init {
-        _uiState.value = HomeUiState.Content(pagingFlow)
+        init {
+            _uiState.value = HomeUiState.Content(pagingFlow)
 
-        viewModelScope.launch {
-            variantFlow.collectLatest { variant ->
+            viewModelScope.launch {
+                variantFlow.collectLatest { variant ->
+                    analytics.track(
+                        eventName = AnalyticsEvents.EXPERIMENT_ASSIGNED,
+                        params =
+                            mapOf(
+                                AnalyticsParams.EXPERIMENT_ID to experimentManager.homeFavoriteExperimentId,
+                                AnalyticsParams.VARIANT to variant.name,
+                                AnalyticsParams.SEGMENT to experimentManager.segmentKey,
+                            ),
+                    )
+                    experimentManager.recordExposure(analytics, variant)
+                }
+            }
+        }
+
+        fun toggleFavorite(
+            id: String,
+            isFavorite: Boolean,
+        ) {
+            viewModelScope.launch {
+                repository.toggleFavorite(id, isFavorite)
                 analytics.track(
-                    eventName = "experiment_assigned",
-                    params = mapOf("variant" to variant.name)
+                    eventName = AnalyticsEvents.FAVORITE_TOGGLED,
+                    params =
+                        mapOf(
+                            AnalyticsParams.ID to id,
+                            AnalyticsParams.IS_FAVORITE to isFavorite.toString(),
+                        ),
                 )
             }
         }
-    }
 
-    fun toggleFavorite(id: String, isFavorite: Boolean) {
-        viewModelScope.launch {
-            repository.toggleFavorite(id, isFavorite)
+        fun selectSection(sectionId: String?) {
+            _section.value = sectionId
             analytics.track(
-                eventName = "favorite_toggled",
-                params = mapOf("id" to id, "isFavorite" to isFavorite.toString())
+                eventName = AnalyticsEvents.SECTION_SELECTED,
+                params = mapOf(AnalyticsParams.SECTION to (sectionId ?: "latest")),
             )
         }
-    }
 
-    fun selectSection(sectionId: String?) {
-        _section.value = sectionId
-        analytics.track(
-            eventName = "section_selected",
-            params = mapOf("section" to (sectionId ?: "latest"))
-        )
-    }
-
-    fun trackFeedLoaded(count: Int) {
-        analytics.track(
-            eventName = "feed_loaded",
-            params = mapOf(
-                "count" to count.toString(),
-                "section" to (section.value ?: "latest")
+        fun trackFeedLoaded(count: Int) {
+            analytics.track(
+                eventName = AnalyticsEvents.FEED_LOADED,
+                params =
+                    mapOf(
+                        AnalyticsParams.COUNT to count.toString(),
+                        AnalyticsParams.SECTION to (section.value ?: "latest"),
+                    ),
             )
-        )
-    }
+        }
 
-    fun trackOfflineBannerShown() {
-        analytics.track(eventName = "offline_banner_shown")
+        fun trackOfflineBannerShown() {
+            analytics.track(eventName = AnalyticsEvents.OFFLINE_BANNER_SHOWN)
+        }
+
+        fun trackPremiumUpsellClicked() {
+            analytics.track(eventName = AnalyticsEvents.PREMIUM_UPSELL_CLICKED)
+        }
     }
-}

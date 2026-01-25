@@ -8,17 +8,23 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class FirebaseAnalyticsTracker @Inject constructor(
-    @ApplicationContext context: Context
-) : AnalyticsTracker {
-    private val analytics = FirebaseAnalytics.getInstance(context)
+class FirebaseAnalyticsTracker
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+    ) : AnalyticsTracker {
+        private val analytics = FirebaseAnalytics.getInstance(context)
 
-    override fun track(eventName: String, params: Map<String, String>) {
-        val bundle = Bundle().apply {
-            params.forEach { (key, value) ->
-                putString(key, value)
-            }
+        override fun track(
+            eventName: String,
+            params: Map<String, String>,
+        ) {
+            val bundle =
+                Bundle().apply {
+                    params.forEach { (key, value) ->
+                        putString(key, value)
+                    }
+                }
+            analytics.logEvent(eventName, bundle)
         }
-        analytics.logEvent(eventName, bundle)
     }
-}

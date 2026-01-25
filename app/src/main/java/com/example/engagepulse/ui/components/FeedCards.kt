@@ -30,21 +30,21 @@ fun FeedCard(
     item: ContentItem,
     variant: Variant,
     onRead: (String) -> Unit,
-    onToggleFavorite: (String, Boolean) -> Unit
+    onToggleFavorite: (String, Boolean) -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             AsyncImageCard(
                 imageUrl = item.imageUrl,
-                contentDescription = item.title
+                contentDescription = item.title,
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
             )
             Spacer(modifier = Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -53,7 +53,7 @@ fun FeedCard(
                 Text(
                     text = item.publishedAt,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (item.isRead) {
                     Spacer(modifier = Modifier.size(8.dp))
@@ -61,7 +61,7 @@ fun FeedCard(
                         onClick = { },
                         label = { Text("Read") },
                         enabled = false,
-                        colors = AssistChipDefaults.assistChipColors()
+                        colors = AssistChipDefaults.assistChipColors(),
                     )
                 }
                 if (item.isFavorite) {
@@ -70,7 +70,7 @@ fun FeedCard(
                         onClick = { },
                         label = { Text("Saved") },
                         enabled = false,
-                        colors = AssistChipDefaults.assistChipColors()
+                        colors = AssistChipDefaults.assistChipColors(),
                     )
                 }
             }
@@ -79,25 +79,26 @@ fun FeedCard(
                 text = item.body,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(
                     onClick = { onRead(item.id) },
-                    modifier = Modifier.height(48.dp)
+                    modifier = Modifier.height(48.dp),
                 ) {
                     Text("Read")
                 }
                 val nextFavorite = !item.isFavorite
                 OutlinedButton(
                     onClick = { onToggleFavorite(item.id, nextFavorite) },
-                    modifier = Modifier.height(48.dp)
+                    modifier = Modifier.height(48.dp),
                 ) {
-                    val verb = when (variant) {
-                        Variant.A -> if (item.isFavorite) "Saved" else "Save"
-                        Variant.B -> if (item.isFavorite) "Liked" else "Like"
-                    }
+                    val verb =
+                        when (variant) {
+                            Variant.A -> if (item.isFavorite) "Saved" else "Save"
+                            Variant.B -> if (item.isFavorite) "Liked" else "Like"
+                        }
                     Text(verb)
                 }
             }
@@ -109,24 +110,50 @@ fun FeedCard(
 fun SponsoredCard() {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = "Sponsored",
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Premium insights and tools for high‑scale teams.",
-                style = MaterialTheme.typography.titleSmall
+                style = MaterialTheme.typography.titleSmall,
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "This is a placeholder for ad or subscription content.",
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
             )
+        }
+    }
+}
+
+@Composable
+fun PremiumUpsellCard(onLearnMore: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Premium Brief",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Unlock deeper analysis, saved collections, and topic alerts.",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            FilledTonalButton(onClick = onLearnMore, modifier = Modifier.height(44.dp)) {
+                Text("Learn more")
+            }
         }
     }
 }
@@ -154,12 +181,16 @@ fun FeedSkeletonCard() {
 }
 
 @Composable
-private fun SkeletonBlock(height: Int, widthFraction: Float = 1f) {
+private fun SkeletonBlock(
+    height: Int,
+    widthFraction: Float = 1f,
+) {
     androidx.compose.foundation.layout.Box(
-        modifier = Modifier
-            .fillMaxWidth(widthFraction)
-            .height(height.dp)
-            .padding(vertical = 2.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+        modifier =
+            Modifier
+                .fillMaxWidth(widthFraction)
+                .height(height.dp)
+                .padding(vertical = 2.dp)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
     )
 }

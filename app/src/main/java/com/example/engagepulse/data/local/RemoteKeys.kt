@@ -1,11 +1,14 @@
 package com.example.engagepulse.data.local
 
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 
-@Entity(tableName = "remote_keys")
+@Entity(
+    tableName = "remote_keys",
+    primaryKeys = ["contentId", "streamKey"],
+)
 data class RemoteKeys(
-    @PrimaryKey val contentId: String,
+    val contentId: String,
+    val streamKey: String,
     val prevKey: Int?,
-    val nextKey: Int?
+    val nextKey: Int?,
 )
