@@ -57,6 +57,7 @@ fun EngagePulseApp() {
     val isCollectionDetail = currentRoute?.startsWith("collection/") == true
     val isPremium = currentRoute == EngagePulseDestinations.Premium.route
     val isOnboarding = currentRoute == EngagePulseDestinations.Onboarding.route
+    val isRemoteConfigInspector = currentRoute == EngagePulseDestinations.RemoteConfigInspector.route
 
     LaunchedEffect(onboarded) {
         if (!onboarded && !isOnboarding) {
@@ -80,6 +81,7 @@ fun EngagePulseApp() {
                 currentRoute == EngagePulseDestinations.Onboarding.route -> "onboarding"
                 currentRoute == EngagePulseDestinations.NotificationPrefs.route -> "notifications"
                 currentRoute == EngagePulseDestinations.Premium.route -> "premium"
+                currentRoute == EngagePulseDestinations.RemoteConfigInspector.route -> "remote_config_inspector"
                 else -> "unknown"
             }
         analytics.track(
@@ -100,7 +102,8 @@ fun EngagePulseApp() {
                         isNotificationPrefs ||
                         isCollections ||
                         isCollectionDetail ||
-                        isPremium
+                        isPremium ||
+                        isRemoteConfigInspector
                     ) {
                         IconButton(onClick = { navController.popBackStack() }) {
                             Icon(
@@ -125,6 +128,7 @@ fun EngagePulseApp() {
                                 currentRoute == EngagePulseDestinations.Collections.route -> "Curated sets"
                                 currentRoute?.startsWith("collection/") == true -> "Saved collection"
                                 currentRoute == EngagePulseDestinations.Premium.route -> "Upgrade experience"
+                                currentRoute == EngagePulseDestinations.RemoteConfigInspector.route -> "Debug tools"
                                 else -> "Story"
                             }
                         Text(
@@ -145,7 +149,8 @@ fun EngagePulseApp() {
                 !isNotificationPrefs &&
                 !isCollections &&
                 !isCollectionDetail &&
-                !isPremium
+                !isPremium &&
+                !isRemoteConfigInspector
             ) {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,

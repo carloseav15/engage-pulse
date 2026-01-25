@@ -30,6 +30,8 @@ sealed class EngagePulseDestination(val route: String, val label: String) {
     }
 
     object Premium : EngagePulseDestination("premium", "Premium")
+
+    object RemoteConfigInspector : EngagePulseDestination("remote_config_inspector", "Remote Config")
 }
 
 object EngagePulseDestinations {
@@ -44,6 +46,7 @@ object EngagePulseDestinations {
     val WebView = EngagePulseDestination.WebView
     val Search = EngagePulseDestination.Search
     val Premium = EngagePulseDestination.Premium
+    val RemoteConfigInspector = EngagePulseDestination.RemoteConfigInspector
 
     val mainDestinations = listOf(Home, Favorites, History)
 
@@ -83,6 +86,7 @@ object EngagePulseDestinations {
             route.startsWith("webview/") -> "Article"
             route.startsWith("search/") -> "Search"
             route == Premium.route -> "Premium"
+            route == RemoteConfigInspector.route -> "Remote Config"
             route == Home.route -> "EngagePulse"
             route == Favorites.route -> "Favorites"
             route == History.route -> "History"

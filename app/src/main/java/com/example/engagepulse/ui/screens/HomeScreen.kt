@@ -50,6 +50,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import com.example.engagepulse.BuildConfig
 import com.example.engagepulse.data.experiment.Variant
 import com.example.engagepulse.data.retention.RecentContent
 import com.example.engagepulse.observability.StartupTimer
@@ -70,9 +71,11 @@ fun HomeScreen(
     onOpenNotificationPrefs: () -> Unit,
     onOpenCollections: () -> Unit,
     onOpenPremium: () -> Unit,
+    onOpenRemoteConfigInspector: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
+    val showDebugActions = BuildConfig.DEBUG
     val uiState by viewModel.uiState.collectAsState()
     val variant by viewModel.variantFlow.collectAsState()
     val recent by viewModel.recentFlow.collectAsState()
@@ -147,6 +150,7 @@ fun HomeScreen(
                 onOpenNotificationPrefs = onOpenNotificationPrefs,
                 onOpenCollections = onOpenCollections,
                 onOpenPremium = onOpenPremium,
+                onOpenRemoteConfigInspector = onOpenRemoteConfigInspector,
                 onInvite = { shareInvite(context, referralCode) },
                 modifier = modifier,
                 isOnline = isOnline,
@@ -169,6 +173,7 @@ fun HomeScreen(
                 offlineBannerEnabled = flags.offlineBannerEnabled,
                 showPremiumUpsell = flags.premiumUpsellEnabled && !isPremium,
                 isPremium = isPremium,
+                showDebugActions = showDebugActions,
             )
         }
     }
@@ -184,6 +189,7 @@ private fun HomeFeedContent(
     onOpenNotificationPrefs: () -> Unit,
     onOpenCollections: () -> Unit,
     onOpenPremium: () -> Unit,
+    onOpenRemoteConfigInspector: () -> Unit,
     onInvite: () -> Unit,
     modifier: Modifier = Modifier,
     isOnline: Boolean,
@@ -201,6 +207,7 @@ private fun HomeFeedContent(
     offlineBannerEnabled: Boolean,
     showPremiumUpsell: Boolean,
     isPremium: Boolean,
+    showDebugActions: Boolean,
 ) {
     when (val refresh = items.loadState.refresh) {
         is LoadState.Loading ->
@@ -250,6 +257,7 @@ private fun HomeFeedContent(
                             onOpenNotificationPrefs = onOpenNotificationPrefs,
                             onOpenCollections = onOpenCollections,
                             onInvite = onInvite,
+                            onOpenRemoteConfigInspector = onOpenRemoteConfigInspector,
                             recent = recent,
                             onContinue = onOpenDetail,
                             streakCount = streakCount,
@@ -257,6 +265,7 @@ private fun HomeFeedContent(
                             onSectionSelected = onSectionSelected,
                             showContinueChip = showContinueChip,
                             enableSearch = enableSearch,
+                            showDebugActions = showDebugActions,
                         )
                     }
                     item {
@@ -347,6 +356,7 @@ private fun LoadingState(
                 onOpenNotificationPrefs = { },
                 onOpenCollections = { },
                 onInvite = { },
+                onOpenRemoteConfigInspector = { },
                 recent = null,
                 onContinue = { },
                 streakCount = 0,
@@ -354,6 +364,7 @@ private fun LoadingState(
                 onSectionSelected = { },
                 showContinueChip = showContinueChip,
                 enableSearch = enableSearch,
+                showDebugActions = false,
             )
         }
         item {
@@ -530,6 +541,7 @@ private fun FeedHeader(
     onOpenNotificationPrefs: () -> Unit,
     onOpenCollections: () -> Unit,
     onInvite: () -> Unit,
+    onOpenRemoteConfigInspector: () -> Unit,
     recent: RecentContent?,
     onContinue: (String) -> Unit,
     streakCount: Int,
@@ -537,6 +549,7 @@ private fun FeedHeader(
     onSectionSelected: (String?) -> Unit,
     showContinueChip: Boolean,
     enableSearch: Boolean,
+    showDebugActions: Boolean,
 ) {
     val sectionOptions =
         remember {
@@ -595,6 +608,11 @@ private fun FeedHeader(
         }
         TextButton(onClick = onInvite) {
             Text("Invite a teammate")
+        }
+        if (showDebugActions) {
+            TextButton(onClick = onOpenRemoteConfigInspector) {
+                Text("Remote Config Inspector")
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(

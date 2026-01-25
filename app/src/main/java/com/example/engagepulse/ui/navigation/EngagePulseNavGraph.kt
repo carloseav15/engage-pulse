@@ -11,6 +11,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import com.example.engagepulse.BuildConfig
 import com.example.engagepulse.ui.screens.CollectionDetailScreen
 import com.example.engagepulse.ui.screens.CollectionsScreen
 import com.example.engagepulse.ui.screens.DetailScreen
@@ -20,6 +21,7 @@ import com.example.engagepulse.ui.screens.HomeScreen
 import com.example.engagepulse.ui.screens.NotificationPreferencesScreen
 import com.example.engagepulse.ui.screens.OnboardingScreen
 import com.example.engagepulse.ui.screens.PremiumScreen
+import com.example.engagepulse.ui.screens.RemoteConfigInspectorScreen
 import com.example.engagepulse.ui.screens.SearchScreen
 import com.example.engagepulse.ui.screens.WebViewScreen
 import com.example.engagepulse.ui.state.PremiumViewModel
@@ -65,6 +67,11 @@ fun EngagePulseNavGraph(
                 },
                 onOpenPremium = {
                     navController.navigate(EngagePulseDestinations.Premium.route)
+                },
+                onOpenRemoteConfigInspector = {
+                    if (BuildConfig.DEBUG) {
+                        navController.navigate(EngagePulseDestinations.RemoteConfigInspector.route)
+                    }
                 },
             )
         }
@@ -177,6 +184,11 @@ fun EngagePulseNavGraph(
                 isPremium = isPremium,
                 isBusy = isBusy,
             )
+        }
+        if (BuildConfig.DEBUG) {
+            composable(EngagePulseDestinations.RemoteConfigInspector.route) {
+                RemoteConfigInspectorScreen(onBack = { navController.popBackStack() })
+            }
         }
     }
 }
