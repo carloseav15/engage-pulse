@@ -68,6 +68,14 @@ The “For You” feed uses an on‑device scoring model (SQLite ordering) that 
 - Recency boost: +30 (≤6h), +15 (≤24h), +5 (≤72h) based on `publishedAt`.
 - Tie‑break: newest `publishedAt`.
 
+## UX differentiation
+- For You vs Latest segmented control to clarify personalization vs recency.
+- Immersive reading mode toggle hides chrome for distraction‑free reading.
+- Smart collections row (Saved, Collections, History) for quick jumps.
+- Contextual actions: “More in {section}” chip on article detail.
+- Advanced empty/error states with next‑step CTAs (notifications, collections).
+- Micro‑interactions via animated visibility and content size transitions.
+
 ## Analytics events tracked
 All events go through a validated analytics pipeline (schema + required params). Core events:
 - `screen_view` (screen_name)

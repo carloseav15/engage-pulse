@@ -55,6 +55,7 @@ class DetailViewModel
                         com.example.engagepulse.data.preferences.ReadingTheme.Standard,
                         1.0f,
                         ReadingFont.Sans,
+                        false,
                     ),
                 )
 
@@ -151,6 +152,12 @@ class DetailViewModel
         fun setFont(font: ReadingFont) {
             viewModelScope.launch {
                 readingPreferencesManager.setFont(font)
+            }
+        }
+
+        fun setImmersiveMode(enabled: Boolean) {
+            viewModelScope.launch {
+                readingPreferencesManager.setImmersiveMode(enabled)
             }
         }
     }

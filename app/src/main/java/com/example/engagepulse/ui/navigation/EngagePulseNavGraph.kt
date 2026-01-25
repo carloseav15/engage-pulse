@@ -51,6 +51,9 @@ fun EngagePulseNavGraph(
                 onOpenFavorites = {
                     navController.navigate(EngagePulseDestinations.Favorites.route)
                 },
+                onOpenHistory = {
+                    navController.navigate(EngagePulseDestinations.History.route)
+                },
                 onOpenSearch = { query ->
                     navController.navigate(EngagePulseDestinations.searchRoute(query))
                 },
@@ -110,6 +113,9 @@ fun EngagePulseNavGraph(
             DetailScreen(
                 onOpenLink = { url ->
                     navController.navigate(EngagePulseDestinations.webViewRoute(url))
+                },
+                onOpenSection = { section ->
+                    navController.navigate(EngagePulseDestinations.searchRoute(section))
                 },
                 onBack = { navController.popBackStack() },
             )

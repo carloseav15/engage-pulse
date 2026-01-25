@@ -1,5 +1,7 @@
 package com.example.engagepulse.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +22,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +64,7 @@ import com.example.engagepulse.ui.state.HomeViewModel
 fun HomeScreen(
     onOpenDetail: (String) -> Unit,
     onOpenFavorites: () -> Unit,
+    onOpenHistory: () -> Unit = {},
     onOpenSearch: (String) -> Unit,
     onOpenNotificationPrefs: () -> Unit,
     onOpenCollections: () -> Unit,
@@ -96,6 +103,7 @@ fun HomeScreen(
                 modifier,
                 isOnline,
                 onOpenFavorites,
+                onOpenHistory,
                 flags.offlineBannerEnabled,
                 flags.showContinueChip,
                 flags.enableSearch,
@@ -107,9 +115,19 @@ fun HomeScreen(
                 isOnline,
                 onRetry = null,
                 onOpenFavorites = onOpenFavorites,
+                onOpenNotificationPrefs = onOpenNotificationPrefs,
+                onOpenCollections = onOpenCollections,
                 flags.offlineBannerEnabled,
             )
-        HomeUiState.Empty -> EmptyState(onOpenFavorites, modifier, isOnline, flags.offlineBannerEnabled)
+        HomeUiState.Empty ->
+            EmptyState(
+                onOpenFavorites,
+                onOpenNotificationPrefs,
+                onOpenCollections,
+                modifier,
+                isOnline,
+                flags.offlineBannerEnabled,
+            )
         is HomeUiState.Content -> {
             val items = state.pagingData.collectAsLazyPagingItems()
             LaunchedEffect(items.itemCount) {
@@ -122,6 +140,7 @@ fun HomeScreen(
                 items = items,
                 onOpenDetail = onOpenDetail,
                 onOpenFavorites = onOpenFavorites,
+                onOpenHistory = onOpenHistory,
                 onOpenSearch = onOpenSearch,
                 onOpenNotificationPrefs = onOpenNotificationPrefs,
                 onOpenCollections = onOpenCollections,
@@ -157,6 +176,7 @@ private fun HomeFeedContent(
     items: LazyPagingItems<com.example.engagepulse.domain.model.ContentItem>,
     onOpenDetail: (String) -> Unit,
     onOpenFavorites: () -> Unit,
+    onOpenHistory: () -> Unit,
     onOpenSearch: (String) -> Unit,
     onOpenNotificationPrefs: () -> Unit,
     onOpenCollections: () -> Unit,
@@ -184,6 +204,7 @@ private fun HomeFeedContent(
                 modifier,
                 isOnline,
                 onOpenFavoritesFromBanner,
+                onOpenHistory,
                 offlineBannerEnabled,
                 showContinueChip,
                 enableSearch,
@@ -195,11 +216,20 @@ private fun HomeFeedContent(
                 isOnline,
                 onRetry = { items.retry() },
                 onOpenFavorites = onOpenFavoritesFromBanner,
+                onOpenNotificationPrefs = onOpenNotificationPrefs,
+                onOpenCollections = onOpenCollections,
                 offlineBannerEnabled = offlineBannerEnabled,
             )
         else -> {
             if (items.itemCount == 0) {
-                EmptyState(onOpenFavorites, modifier, isOnline, offlineBannerEnabled)
+                EmptyState(
+                    onOpenFavorites,
+                    onOpenNotificationPrefs,
+                    onOpenCollections,
+                    modifier,
+                    isOnline,
+                    offlineBannerEnabled,
+                )
             } else {
                 androidx.compose.foundation.lazy.LazyColumn(
                     modifier =
@@ -211,6 +241,7 @@ private fun HomeFeedContent(
                     item {
                         FeedHeader(
                             onOpenFavorites = onOpenFavorites,
+                            onOpenHistory = onOpenHistory,
                             onOpenSearch = onOpenSearch,
                             onOpenNotificationPrefs = onOpenNotificationPrefs,
                             onOpenCollections = onOpenCollections,
@@ -224,14 +255,16 @@ private fun HomeFeedContent(
                         )
                     }
                     item {
-                        OfflineBanner(
-                            isOnline = isOnline,
-                            onOpenFavorites = onOpenFavoritesFromBanner,
-                            enabled = offlineBannerEnabled,
-                        )
+                        AnimatedVisibility(visible = !isOnline && offlineBannerEnabled) {
+                            OfflineBanner(
+                                isOnline = isOnline,
+                                onOpenFavorites = onOpenFavoritesFromBanner,
+                                enabled = offlineBannerEnabled,
+                            )
+                        }
                     }
-                    if (showPremiumUpsell) {
-                        item {
+                    item {
+                        AnimatedVisibility(visible = showPremiumUpsell) {
                             PremiumUpsellCard(onLearnMore = onPremiumClicked)
                         }
                     }
@@ -272,6 +305,8 @@ private fun HomeFeedContent(
                                 isOnline = isOnline,
                                 onRetry = { items.retry() },
                                 onOpenFavorites = onOpenFavoritesFromBanner,
+                                onOpenNotificationPrefs = onOpenNotificationPrefs,
+                                onOpenCollections = onOpenCollections,
                                 offlineBannerEnabled = offlineBannerEnabled,
                             )
                         }
@@ -287,6 +322,7 @@ private fun LoadingState(
     modifier: Modifier = Modifier,
     isOnline: Boolean,
     onOpenFavorites: () -> Unit,
+    onOpenHistory: () -> Unit,
     offlineBannerEnabled: Boolean,
     showContinueChip: Boolean,
     enableSearch: Boolean,
@@ -301,6 +337,7 @@ private fun LoadingState(
         item {
             FeedHeader(
                 onOpenFavorites = { },
+                onOpenHistory = { },
                 onOpenSearch = { },
                 onOpenNotificationPrefs = { },
                 onOpenCollections = { },
@@ -333,6 +370,8 @@ private fun ErrorState(
     isOnline: Boolean,
     onRetry: (() -> Unit)?,
     onOpenFavorites: () -> Unit,
+    onOpenNotificationPrefs: () -> Unit,
+    onOpenCollections: () -> Unit,
     offlineBannerEnabled: Boolean,
 ) {
     Column(
@@ -351,6 +390,15 @@ private fun ErrorState(
         Text(text = "We couldn’t refresh your brief.", style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = message, style = MaterialTheme.typography.bodySmall)
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = onOpenNotificationPrefs) {
+                Text("Notifications")
+            }
+            OutlinedButton(onClick = onOpenCollections) {
+                Text("Collections")
+            }
+        }
         if (onRetry != null) {
             Spacer(modifier = Modifier.height(12.dp))
             Button(onClick = onRetry, modifier = Modifier.height(48.dp)) {
@@ -372,6 +420,8 @@ private fun errorMessageFor(throwable: Throwable): String {
 @Composable
 private fun EmptyState(
     onOpenFavorites: () -> Unit,
+    onOpenNotificationPrefs: () -> Unit,
+    onOpenCollections: () -> Unit,
     modifier: Modifier = Modifier,
     isOnline: Boolean,
     offlineBannerEnabled: Boolean,
@@ -393,8 +443,16 @@ private fun EmptyState(
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = "Save a few stories to shape what appears here.")
         Spacer(modifier = Modifier.height(12.dp))
-        Button(onClick = onOpenFavorites) {
-            Text("Open favorites")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = onOpenFavorites) {
+                Text("Open favorites")
+            }
+            OutlinedButton(onClick = onOpenNotificationPrefs) {
+                Text("Notifications")
+            }
+            OutlinedButton(onClick = onOpenCollections) {
+                Text("Collections")
+            }
         }
     }
 }
@@ -441,6 +499,7 @@ private fun OfflineBanner(
 @Composable
 private fun FeedHeader(
     onOpenFavorites: () -> Unit,
+    onOpenHistory: () -> Unit,
     onOpenSearch: (String) -> Unit,
     onOpenNotificationPrefs: () -> Unit,
     onOpenCollections: () -> Unit,
@@ -455,8 +514,6 @@ private fun FeedHeader(
     val sectionOptions =
         remember {
             listOf(
-                "For You" to "for_you",
-                "Latest" to null,
                 "Technology" to "technology",
                 "Business" to "business",
                 "Culture" to "culture",
@@ -475,25 +532,56 @@ private fun FeedHeader(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (showContinueChip && recent != null) {
-            AssistChip(
-                onClick = { onContinue(recent.id) },
-                label = { Text("Continue: ${recent.title.take(28)}") },
-                colors = AssistChipDefaults.assistChipColors(),
-            )
+        Column(
+            modifier = Modifier.animateContentSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AnimatedVisibility(visible = showContinueChip && recent != null) {
+                AssistChip(
+                    onClick = { if (recent != null) onContinue(recent.id) },
+                    label = { Text("Continue: ${recent?.title?.take(28).orEmpty()}") },
+                    colors = AssistChipDefaults.assistChipColors(),
+                )
+            }
+            AnimatedVisibility(visible = streakCount > 0) {
+                AssistChip(
+                    onClick = { },
+                    label = { Text("Streak: $streakCount day${if (streakCount == 1) "" else "s"}") },
+                    colors = AssistChipDefaults.assistChipColors(),
+                )
+            }
         }
-        if (streakCount > 0) {
-            AssistChip(
-                onClick = { },
-                label = { Text("Streak: $streakCount day${if (streakCount == 1) "" else "s"}") },
-                colors = AssistChipDefaults.assistChipColors(),
-            )
+        SingleChoiceSegmentedButtonRow {
+            SegmentedButton(
+                selected = selectedSection == "for_you",
+                onClick = { onSectionSelected("for_you") },
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+            ) { Text("For You") }
+            SegmentedButton(
+                selected = selectedSection == null,
+                onClick = { onSectionSelected(null) },
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            ) { Text("Latest") }
         }
         TextButton(onClick = onOpenNotificationPrefs) {
             Text("Notification preferences")
         }
-        TextButton(onClick = onOpenCollections) {
-            Text("Collections")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AssistChip(
+                onClick = onOpenFavorites,
+                label = { Text("Saved") },
+                colors = AssistChipDefaults.assistChipColors(),
+            )
+            AssistChip(
+                onClick = onOpenCollections,
+                label = { Text("Collections") },
+                colors = AssistChipDefaults.assistChipColors(),
+            )
+            AssistChip(
+                onClick = onOpenHistory,
+                label = { Text("History") },
+                colors = AssistChipDefaults.assistChipColors(),
+            )
         }
         if (enableSearch) {
             androidx.compose.foundation.layout.Box(
@@ -527,14 +615,6 @@ private fun FeedHeader(
                     selected = selectedSection == value,
                     onClick = { onSectionSelected(value) },
                     label = { Text(label) },
-                    colors = FilterChipDefaults.filterChipColors(),
-                )
-            }
-            item {
-                FilterChip(
-                    selected = false,
-                    onClick = onOpenFavorites,
-                    label = { Text("Saved") },
                     colors = FilterChipDefaults.filterChipColors(),
                 )
             }

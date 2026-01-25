@@ -2,6 +2,7 @@ package com.example.engagepulse.data.preferences
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -24,6 +25,7 @@ data class ReadingPreferences(
     val theme: ReadingTheme,
     val lineHeightScale: Float,
     val font: ReadingFont,
+    val immersiveMode: Boolean,
 )
 
 class ReadingPreferencesManager(
@@ -33,6 +35,7 @@ class ReadingPreferencesManager(
     private val themeKey = stringPreferencesKey("reading_theme")
     private val lineHeightKey = floatPreferencesKey("reading_line_height_scale")
     private val fontKey = stringPreferencesKey("reading_font")
+    private val immersiveKey = booleanPreferencesKey("reading_immersive")
 
     val preferences: Flow<ReadingPreferences> =
         dataStore.data.map { prefs ->
@@ -49,7 +52,8 @@ class ReadingPreferencesManager(
                     ReadingFont.Serif.name -> ReadingFont.Serif
                     else -> ReadingFont.Sans
                 }
-            ReadingPreferences(scale, theme, lineHeightScale, font)
+            val immersiveMode = prefs[immersiveKey] ?: false
+            ReadingPreferences(scale, theme, lineHeightScale, font, immersiveMode)
         }
 
     suspend fun setTextScale(scale: Float) {
@@ -73,6 +77,12 @@ class ReadingPreferencesManager(
     suspend fun setFont(font: ReadingFont) {
         dataStore.edit { prefs ->
             prefs[fontKey] = font.name
+        }
+    }
+
+    suspend fun setImmersiveMode(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[immersiveKey] = enabled
         }
     }
 }

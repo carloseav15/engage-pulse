@@ -37,6 +37,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -64,6 +65,7 @@ fun DetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenLink: (String) -> Unit = {},
+    onOpenSection: (String) -> Unit = {},
 ) {
     val viewModel: DetailViewModel = hiltViewModel()
     val collectionsViewModel: ContentCollectionsViewModel = hiltViewModel()
@@ -80,11 +82,13 @@ fun DetailScreen(
                 viewModel::toggleFavorite,
                 viewModel::trackShareClicked,
                 onOpenLink,
+                onOpenSection,
                 readingPrefs,
                 viewModel::setTextScale,
                 viewModel::setTheme,
                 viewModel::setLineHeight,
                 viewModel::setFont,
+                viewModel::setImmersiveMode,
                 collectionsViewModel,
             )
     }
@@ -97,11 +101,13 @@ private fun DetailContent(
     onToggleFavorite: () -> Unit,
     onShare: (String) -> Unit,
     onOpenLink: (String) -> Unit,
+    onOpenSection: (String) -> Unit,
     readingPreferences: ReadingPreferences,
     onTextScaleChange: (Float) -> Unit,
     onThemeChange: (ReadingTheme) -> Unit,
     onLineHeightChange: (Float) -> Unit,
     onFontChange: (ReadingFont) -> Unit,
+    onImmersiveChange: (Boolean) -> Unit,
     collectionsViewModel: ContentCollectionsViewModel,
 ) {
     val context = LocalContext.current
@@ -152,7 +158,7 @@ private fun DetailContent(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(bottom = 72.dp)
+                    .padding(bottom = if (readingPreferences.immersiveMode) 16.dp else 72.dp)
                     .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -178,6 +184,13 @@ private fun DetailContent(
                             enabled = false,
                             colors = AssistChipDefaults.assistChipColors(),
                         )
+                        if (item.section.isNotBlank()) {
+                            AssistChip(
+                                onClick = { onOpenSection(item.section) },
+                                label = { Text("More in ${item.section.replace('_', ' ')}") },
+                                colors = AssistChipDefaults.assistChipColors(),
+                            )
+                        }
                         Text(
                             text = item.publishedAt,
                             style = MaterialTheme.typography.bodySmall,
@@ -197,52 +210,59 @@ private fun DetailContent(
                 }
             }
         }
-        BottomAppBar(
-            modifier =
-                Modifier
-                    .align(androidx.compose.ui.Alignment.BottomCenter)
-                    .fillMaxWidth(),
-            containerColor = MaterialTheme.colorScheme.surface,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+        if (!readingPreferences.immersiveMode) {
+            BottomAppBar(
+                modifier =
+                    Modifier
+                        .align(androidx.compose.ui.Alignment.BottomCenter)
+                        .fillMaxWidth(),
+                containerColor = MaterialTheme.colorScheme.surface,
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconButton(onClick = onToggleFavorite) {
-                        Icon(
-                            imageVector = if (item.isFavorite) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                            contentDescription = if (item.isFavorite) "Unfavorite" else "Save",
-                        )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        IconButton(onClick = onToggleFavorite) {
+                            Icon(
+                                imageVector =
+                                    if (item.isFavorite) {
+                                        Icons.Rounded.Bookmark
+                                    } else {
+                                        Icons.Rounded.BookmarkBorder
+                                    },
+                                contentDescription = if (item.isFavorite) "Unfavorite" else "Save",
+                            )
+                        }
+                        IconButton(onClick = { showReadingSettings = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.TextFields,
+                                contentDescription = "Reading settings",
+                            )
+                        }
+                        IconButton(onClick = {
+                            collectionsViewModel.load(item.id)
+                            showCollections = true
+                        }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Folder,
+                                contentDescription = "Add to collection",
+                            )
+                        }
+                        IconButton(onClick = {
+                            onShare(item.id)
+                            shareContent(context, item)
+                        }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = "Share",
+                            )
+                        }
                     }
-                    IconButton(onClick = { showReadingSettings = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.TextFields,
-                            contentDescription = "Reading settings",
-                        )
+                    OutlinedButton(onClick = { onOpenLink(item.linkUrl) }, modifier = Modifier.height(40.dp)) {
+                        Text("Open original")
                     }
-                    IconButton(onClick = {
-                        collectionsViewModel.load(item.id)
-                        showCollections = true
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Folder,
-                            contentDescription = "Add to collection",
-                        )
-                    }
-                    IconButton(onClick = {
-                        onShare(item.id)
-                        shareContent(context, item)
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Share,
-                            contentDescription = "Share",
-                        )
-                    }
-                }
-                OutlinedButton(onClick = { onOpenLink(item.linkUrl) }, modifier = Modifier.height(40.dp)) {
-                    Text("Open original")
                 }
             }
         }
@@ -298,6 +318,17 @@ private fun DetailContent(
                             onClick = { onFontChange(ReadingFont.Serif) },
                             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                         ) { Text("Serif") }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Immersive mode")
+                        Switch(
+                            checked = readingPreferences.immersiveMode,
+                            onCheckedChange = { onImmersiveChange(it) },
+                        )
                     }
                     Text("Accessibility presets")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
