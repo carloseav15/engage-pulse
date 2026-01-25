@@ -125,8 +125,13 @@ fun SponsoredCard() {
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "This is a placeholder for ad or subscription content.",
+                text = "Non‑intrusive placement that supports the free brief.",
                 style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Upgrade to Premium to remove sponsored cards.",
+                style = MaterialTheme.typography.labelSmall,
             )
         }
     }

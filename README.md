@@ -54,6 +54,11 @@ EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: o
 - Paywall UX disables actions when premium is active or busy.
 - Conversion tracking via `conversion_event` for start trial + restore.
 
+## Monetization differentiation
+- Premium tiering: Monthly ($4.99) and Annual ($39.99) with “best value” highlight.
+- Subscription model: free brief + sponsored cards → premium removes sponsorship and unlocks sync/alerts.
+- Sponsored content UX: labeled, limited density, and framed as supporting the free experience.
+
 ## Retention loops
 - Daily brief notifications (time chosen in preferences).
 - Smart daily brief copy references the most recently read story when available.
