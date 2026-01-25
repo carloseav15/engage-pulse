@@ -157,6 +157,7 @@ private class FakeRemoteConfigRepository : RemoteConfigRepository {
         MutableStateFlow(
             RemoteConfigFlags(
                 experimentsEnabled = true,
+                experimentsKillSwitch = false,
                 homeVariantOverride = Variant.A,
                 homeExperimentRolloutPercent = 100,
                 homeExperimentLocaleAllowlist = emptySet(),

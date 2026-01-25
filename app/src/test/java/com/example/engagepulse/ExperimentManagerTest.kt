@@ -102,6 +102,7 @@ class ExperimentManagerTest {
                 val flags =
                     RemoteConfigFlags(
                         experimentsEnabled = true,
+                        experimentsKillSwitch = false,
                         homeVariantOverride = Variant.B,
                         homeExperimentRolloutPercent = 100,
                         homeExperimentLocaleAllowlist = setOf("es"),
@@ -133,6 +134,7 @@ private class ExperimentFakeRemoteConfigRepository : RemoteConfigRepository {
         MutableStateFlow(
             RemoteConfigFlags(
                 experimentsEnabled = true,
+                experimentsKillSwitch = false,
                 homeVariantOverride = null,
                 homeExperimentRolloutPercent = 100,
                 homeExperimentLocaleAllowlist = emptySet(),

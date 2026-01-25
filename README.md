@@ -40,7 +40,10 @@ EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: o
 ## A/B experiment system
 - `ExperimentManager` assigns a deterministic Variant A/B based on a stored UUID in DataStore.
 - Variant A shows **Save**; Variant B shows **Like**.
-- Both map to the same favorite toggle logic to keep behavior consistent.
+- Exposure is logged once per user.
+- Result metric linking: home favorite experiment measures `favorite_toggle` from the home feed.
+- Kill switch: Remote Config or local DataStore flag disables experiments (rollback).
+- Lifecycle: ASSIGNED → EXPOSED → MEASURED → DISABLED.
 
 ## Analytics events tracked
 All events go through a validated analytics pipeline (schema + required params). Core events:

@@ -23,14 +23,27 @@ class ExperimentManager(
     internal val userIdKey = stringPreferencesKey("experiment_user_id")
     internal val variantKey = stringPreferencesKey("experiment_variant_home_favorite")
     internal val exposureKey = booleanPreferencesKey("experiment_exposed_home_favorite")
+    private val measuredKey = booleanPreferencesKey("experiment_measured_home_favorite")
+    private val disabledKey = booleanPreferencesKey("experiment_disabled_home_favorite")
+    private val localKillSwitchKey = booleanPreferencesKey("experiments_kill_switch_local")
 
     val homeFavoriteExperimentId: String = HOME_FAVORITE_EXPERIMENT_ID
+    private val homeExperimentDefinition =
+        ExperimentDefinition(
+            id = HOME_FAVORITE_EXPERIMENT_ID,
+            primaryMetricEvent = AnalyticsEvents.FAVORITE_TOGGLE,
+            primaryMetricParams = mapOf(AnalyticsParams.SOURCE_SCREEN to "home"),
+        )
 
     val variantFlow: Flow<Variant> =
         remoteConfigRepository.flagsFlow
             .map { flags -> flags }
             .flatMapLatest { flags ->
                 when {
+                    isKillSwitchEnabled(flags) -> {
+                        markDisabled()
+                        kotlinx.coroutines.flow.flowOf(Variant.A)
+                    }
                     !flags.experimentsEnabled -> kotlinx.coroutines.flow.flowOf(Variant.A)
                     !isEligible(flags) -> kotlinx.coroutines.flow.flowOf(Variant.A)
                     flags.homeVariantOverride != null -> kotlinx.coroutines.flow.flowOf(flags.homeVariantOverride)
@@ -52,6 +65,10 @@ class ExperimentManager(
         ensureAssignment()
         val prefs = dataStore.data.first()
         val flags = remoteConfigRepository.flagsFlow.value
+        if (isKillSwitchEnabled(flags)) {
+            markDisabled()
+            return Variant.A
+        }
         if (!flags.experimentsEnabled || !isEligible(flags)) return Variant.A
         return flags.homeVariantOverride ?: when (prefs[variantKey]) {
             Variant.B.name -> Variant.B
@@ -67,6 +84,10 @@ class ExperimentManager(
         variant: Variant,
     ) {
         val flags = remoteConfigRepository.flagsFlow.value
+        if (isKillSwitchEnabled(flags)) {
+            markDisabled()
+            return
+        }
         if (!flags.experimentsEnabled && flags.homeVariantOverride == null) return
         if (!isEligible(flags)) return
         var shouldLog = false
@@ -87,6 +108,51 @@ class ExperimentManager(
                     ),
             )
         }
+    }
+
+    suspend fun recordMetricForEvent(
+        eventName: String,
+        params: Map<String, String>,
+    ) {
+        val definition = homeExperimentDefinition
+        if (eventName != definition.primaryMetricEvent) return
+        if (!definition.matches(params)) return
+        val flags = remoteConfigRepository.flagsFlow.value
+        if (isKillSwitchEnabled(flags)) return
+        val prefs = dataStore.data.first()
+        if (prefs[exposureKey] != true) return
+        if (prefs[measuredKey] == true) return
+        dataStore.edit { prefsEdit ->
+            prefsEdit[measuredKey] = true
+        }
+    }
+
+    suspend fun setLocalKillSwitch(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[localKillSwitchKey] = enabled }
+    }
+
+    suspend fun getLifecycleStage(): ExperimentLifecycleStage {
+        val flags = remoteConfigRepository.flagsFlow.value
+        if (isKillSwitchEnabled(flags)) return ExperimentLifecycleStage.DISABLED
+        val prefs = dataStore.data.first()
+        if (prefs[disabledKey] == true) return ExperimentLifecycleStage.DISABLED
+        if (prefs[measuredKey] == true) return ExperimentLifecycleStage.MEASURED
+        if (prefs[exposureKey] == true) return ExperimentLifecycleStage.EXPOSED
+        return if (prefs[variantKey] == null) {
+            ExperimentLifecycleStage.ASSIGNED
+        } else {
+            ExperimentLifecycleStage.ASSIGNED
+        }
+    }
+
+    private suspend fun isKillSwitchEnabled(flags: RemoteConfigFlags): Boolean {
+        if (flags.experimentsKillSwitch) return true
+        val prefs = dataStore.data.first()
+        return prefs[localKillSwitchKey] == true
+    }
+
+    private suspend fun markDisabled() {
+        dataStore.edit { prefs -> prefs[disabledKey] = true }
     }
 
     private suspend fun ensureAssignment() {
@@ -129,6 +195,23 @@ class ExperimentManager(
 enum class Variant {
     A,
     B,
+}
+
+enum class ExperimentLifecycleStage {
+    ASSIGNED,
+    EXPOSED,
+    MEASURED,
+    DISABLED,
+}
+
+data class ExperimentDefinition(
+    val id: String,
+    val primaryMetricEvent: String,
+    val primaryMetricParams: Map<String, String> = emptyMap(),
+) {
+    fun matches(params: Map<String, String>): Boolean {
+        return primaryMetricParams.all { (key, value) -> params[key] == value }
+    }
 }
 
 private const val HOME_FAVORITE_EXPERIMENT_ID = "home_favorite_cta"

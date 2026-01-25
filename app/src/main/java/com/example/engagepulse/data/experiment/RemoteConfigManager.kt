@@ -10,6 +10,7 @@ import javax.inject.Singleton
 
 data class RemoteConfigFlags(
     val experimentsEnabled: Boolean,
+    val experimentsKillSwitch: Boolean,
     val homeVariantOverride: Variant?,
     val homeExperimentRolloutPercent: Int,
     val homeExperimentLocaleAllowlist: Set<String>,
@@ -60,6 +61,7 @@ class RemoteConfigManager
             _flags.value =
                 RemoteConfigFlags(
                     experimentsEnabled = remoteConfig.getBoolean(KEY_EXPERIMENTS_ENABLED),
+                    experimentsKillSwitch = remoteConfig.getBoolean(KEY_EXPERIMENTS_KILL_SWITCH),
                     homeVariantOverride = parseVariant(remoteConfig.getString(KEY_HOME_VARIANT)),
                     homeExperimentRolloutPercent = parsePercent(remoteConfig.getLong(KEY_HOME_ROLLOUT_PERCENT)),
                     homeExperimentLocaleAllowlist = parseAllowlist(remoteConfig.getString(KEY_HOME_LOCALE_ALLOWLIST)),
@@ -75,6 +77,7 @@ class RemoteConfigManager
         private fun defaultFlags(): RemoteConfigFlags =
             RemoteConfigFlags(
                 experimentsEnabled = true,
+                experimentsKillSwitch = false,
                 homeVariantOverride = null,
                 homeExperimentRolloutPercent = 100,
                 homeExperimentLocaleAllowlist = emptySet(),
@@ -89,6 +92,7 @@ class RemoteConfigManager
         private fun defaultDefaults(): Map<String, Any> =
             mapOf(
                 KEY_EXPERIMENTS_ENABLED to true,
+                KEY_EXPERIMENTS_KILL_SWITCH to false,
                 KEY_HOME_VARIANT to "",
                 KEY_HOME_ROLLOUT_PERCENT to 100,
                 KEY_HOME_LOCALE_ALLOWLIST to "",
@@ -126,6 +130,7 @@ class RemoteConfigManager
 
         companion object {
             const val KEY_EXPERIMENTS_ENABLED = "experiments_enabled"
+            const val KEY_EXPERIMENTS_KILL_SWITCH = "experiments_kill_switch"
             const val KEY_HOME_VARIANT = "home_variant"
             const val KEY_HOME_ROLLOUT_PERCENT = "home_experiment_rollout_percent"
             const val KEY_HOME_LOCALE_ALLOWLIST = "home_experiment_locale_allowlist"
