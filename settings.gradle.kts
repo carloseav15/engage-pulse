@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 rootProject.name = "EngagePulse"
 include(":app")
 include(":baselineprofile")
+include(":core-observability")

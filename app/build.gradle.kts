@@ -100,6 +100,7 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":baselineprofile"))
+    implementation(project(":core-observability"))
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.config)

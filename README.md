@@ -82,6 +82,11 @@ The “For You” feed uses an on‑device scoring model (SQLite ordering) that 
 - Growth hook: “Invite a teammate” entry point from Home.
 - Product identity: “EngagePulse Brief” tone across onboarding + home.
 
+## Technical differentiation
+- Modularization start: `core-observability` library hosts logging + crash reporting.
+- Feature entry points are flag‑ready via Remote Config + experiments.
+- Build optimization: Gradle build cache + incremental kapt enabled.
+
 ## Analytics events tracked
 All events go through a validated analytics pipeline (schema + required params). Core events:
 - `screen_view` (screen_name)
