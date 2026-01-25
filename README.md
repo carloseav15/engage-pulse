@@ -126,8 +126,8 @@ KPIs mapped to events:
    - `GUARDIAN_API_KEY=your_key_here`
 4. Copy `app/google-services.json.template` to `app/google-services.json` and replace the placeholder values with your Firebase project settings (keep this file out of git).
 5. In Firebase Console, enable:
-    - Authentication → Anonymous
-    - Firestore Database (for collections/favorites sync)
+   - Authentication → Anonymous
+   - Firestore Database (for collections/favorites sync)
 6. Run `./gradlew assembleDebug` or click Run in Android Studio.
 7. Launch on an emulator/device.
 
@@ -156,5 +156,24 @@ The `FirestoreSyncTest` will automatically skip if emulators are not running.
 - Add remote‑mediator for incremental sync and advanced cache invalidation.
 - Implement deep links + share attribution.
 - Add billing/ads and a basic subscription gate for premium content.
+
+## Publish Checklist
+- Setup
+  - Android Studio (2024.2+ recommended)
+  - JDK 17
+  - Gradle (via wrapper)
+- API keys
+  - Add `GUARDIAN_API_KEY` to `local.properties` or `~/.gradle/gradle.properties`
+- Firebase
+  - Download `google-services.json` from Firebase Console
+  - Save it to `app/google-services.json` (do not commit this file)
+- Build
+  - `./gradlew clean assembleDebug`
+- Tests & checks
+  - `./gradlew test`
+  - `./gradlew lintDebug`
+  - `./gradlew ktlintCheck`
+- CI workflow summary
+  - CI should run `clean assembleDebug test lintDebug ktlintCheck` on pull requests
 ## Documentación
 - Consulta la explicación completa en `docs/EXPLICACION.md`.
