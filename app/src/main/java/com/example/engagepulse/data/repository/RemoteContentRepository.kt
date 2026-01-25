@@ -8,10 +8,13 @@ import com.example.engagepulse.data.remote.GuardianApi
 import com.example.engagepulse.data.remote.toDomain
 import com.example.engagepulse.domain.model.ContentItem
 import com.example.engagepulse.domain.repository.ContentRepository
+import com.example.engagepulse.observability.AppLogger
+import com.example.engagepulse.observability.CrashReporter
 import kotlinx.coroutines.flow.Flow
 
 class RemoteContentRepository(
     private val api: GuardianApi,
+    private val crashReporter: CrashReporter,
 ) : ContentRepository {
     private val apiKey = BuildConfig.GUARDIAN_API_KEY
 
@@ -27,7 +30,7 @@ class RemoteContentRepository(
                     prefetchDistance = 2,
                     enablePlaceholders = false,
                 ),
-            pagingSourceFactory = { RemoteContentPagingSource(api, section, query) },
+            pagingSourceFactory = { RemoteContentPagingSource(api, section, query, crashReporter) },
         ).flow
     }
 
@@ -40,7 +43,7 @@ class RemoteContentRepository(
                     prefetchDistance = 2,
                     enablePlaceholders = false,
                 ),
-            pagingSourceFactory = { RemoteContentPagingSource(api, section = null, query = query) },
+            pagingSourceFactory = { RemoteContentPagingSource(api, section = null, query = query, crashReporter) },
         ).flow
     }
 
@@ -53,7 +56,7 @@ class RemoteContentRepository(
                     prefetchDistance = 2,
                     enablePlaceholders = false,
                 ),
-            pagingSourceFactory = { RemoteContentPagingSource(api, null, null) },
+            pagingSourceFactory = { RemoteContentPagingSource(api, null, null, crashReporter) },
         ).flow
     }
 
@@ -79,8 +82,31 @@ class RemoteContentRepository(
                     showFields = GuardianRequestDefaults.showFields,
                     apiKey = apiKey,
                 )
+            }.onFailure { throwable ->
+                AppLogger.warn(
+                    tag = "RemoteContentRepository",
+                    event = "detail_network_failure",
+                    data = mapOf("source" to "guardian"),
+                    throwable = throwable,
+                )
+                crashReporter.recordException(
+                    throwable,
+                    mapOf("layer" to "repository", "operation" to "fetch_detail"),
+                )
             }.getOrNull()?.response?.content ?: return null
-        return content.toDomain()
+        return runCatching { content.toDomain() }.getOrElse { throwable ->
+            AppLogger.warn(
+                tag = "RemoteContentRepository",
+                event = "detail_mapping_failure",
+                data = mapOf("source" to "guardian"),
+                throwable = throwable,
+            )
+            crashReporter.recordException(
+                throwable,
+                mapOf("layer" to "repository", "operation" to "detail_map"),
+            )
+            null
+        }
     }
 
     override suspend fun toggleFavorite(

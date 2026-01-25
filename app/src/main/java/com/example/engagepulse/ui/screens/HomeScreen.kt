@@ -45,6 +45,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.example.engagepulse.data.experiment.Variant
 import com.example.engagepulse.data.retention.RecentContent
+import com.example.engagepulse.observability.StartupTimer
 import com.example.engagepulse.ui.components.FeedCard
 import com.example.engagepulse.ui.components.FeedSkeletonCard
 import com.example.engagepulse.ui.components.PremiumUpsellCard
@@ -112,6 +113,7 @@ fun HomeScreen(
             LaunchedEffect(items.itemCount) {
                 if (items.itemCount > 0) {
                     viewModel.trackFeedLoaded(items.itemCount)
+                    StartupTimer.markFirstContentRender("home_feed")
                 }
             }
             HomeFeedContent(

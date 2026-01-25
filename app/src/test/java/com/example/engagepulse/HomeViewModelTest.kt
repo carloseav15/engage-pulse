@@ -2,6 +2,7 @@ package com.example.engagepulse
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.paging.PagingData
+import com.example.engagepulse.analytics.AnalyticsEvents
 import com.example.engagepulse.analytics.AnalyticsTracker
 import com.example.engagepulse.data.experiment.ExperimentManager
 import com.example.engagepulse.data.experiment.FeedCardDensity
@@ -22,6 +23,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -101,6 +103,80 @@ class HomeViewModelTest {
                 scope.cancel()
             }
         }
+
+    @Test
+    fun `when repository throws, ui state becomes error`() =
+        runTest {
+            val repository = ThrowingRepository()
+            val analytics = FakeAnalytics()
+            val tempDir = createTempDir(prefix = "engagepulse_test")
+            val dataStoreFile = File(tempDir, "prefs_${UUID.randomUUID()}.preferences_pb")
+            val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+            try {
+                val dataStore =
+                    PreferenceDataStoreFactory.create(
+                        scope = scope,
+                        produceFile = { dataStoreFile },
+                    )
+                val remoteConfig = FakeRemoteConfigRepository()
+                val experimentManager =
+                    ExperimentManager(dataStore, remoteConfig, FakeSegmentProvider())
+                val recentManager = RecentContentManager(dataStore)
+
+                val viewModel =
+                    HomeViewModel(
+                        repository = repository,
+                        analytics = analytics,
+                        remoteConfigRepository = remoteConfig,
+                        experimentManager = experimentManager,
+                        recentContentManager = recentManager,
+                    )
+
+                val state = viewModel.uiState.value as HomeUiState.Content
+                state.pagingData.first()
+                advanceUntilIdle()
+
+                assertTrue(viewModel.uiState.value is HomeUiState.Error)
+            } finally {
+                scope.cancel()
+            }
+        }
+
+    @Test
+    fun `trackFeedLoaded dispatches analytics event`() =
+        runTest {
+            val repository = FakeRepository(feed = emptyList())
+            val analytics = HomeRecordingAnalytics()
+            val tempDir = createTempDir(prefix = "engagepulse_test")
+            val dataStoreFile = File(tempDir, "prefs_${UUID.randomUUID()}.preferences_pb")
+            val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+            try {
+                val dataStore =
+                    PreferenceDataStoreFactory.create(
+                        scope = scope,
+                        produceFile = { dataStoreFile },
+                    )
+                val remoteConfig = FakeRemoteConfigRepository()
+                val experimentManager =
+                    ExperimentManager(dataStore, remoteConfig, FakeSegmentProvider())
+                val recentManager = RecentContentManager(dataStore)
+
+                val viewModel =
+                    HomeViewModel(
+                        repository = repository,
+                        analytics = analytics,
+                        remoteConfigRepository = remoteConfig,
+                        experimentManager = experimentManager,
+                        recentContentManager = recentManager,
+                    )
+
+                viewModel.trackFeedLoaded(5)
+
+                assertTrue(analytics.events.contains(AnalyticsEvents.FEED_LOADED))
+            } finally {
+                scope.cancel()
+            }
+        }
 }
 
 private class FakeRepository(
@@ -163,6 +239,70 @@ private class FakeAnalytics : AnalyticsTracker {
         eventName: String,
         params: Map<String, String>,
     ) = Unit
+}
+
+private class HomeRecordingAnalytics : AnalyticsTracker {
+    val events = mutableListOf<String>()
+
+    override fun track(
+        eventName: String,
+        params: Map<String, String>,
+    ) {
+        events += eventName
+    }
+}
+
+private class ThrowingRepository : ContentRepository {
+    override fun observeFeed(
+        section: String?,
+        query: String?,
+    ): Flow<PagingData<ContentItem>> = throw IllegalStateException("boom")
+
+    override fun observeSearch(query: String): Flow<PagingData<ContentItem>> = flowOf(PagingData.empty())
+
+    override fun observePersonalizedFeed(): Flow<PagingData<ContentItem>> = flowOf(PagingData.empty())
+
+    override fun observeFavorites(): Flow<PagingData<ContentItem>> = flowOf(PagingData.empty())
+
+    override fun observeHistory(): Flow<PagingData<ContentItem>> = flowOf(PagingData.empty())
+
+    override fun observeCollections(): Flow<List<com.example.engagepulse.data.local.CollectionSummary>> =
+        flowOf(emptyList())
+
+    override fun observeCollectionItems(collectionId: String): Flow<PagingData<ContentItem>> =
+        flowOf(PagingData.empty())
+
+    override suspend fun refresh() = Unit
+
+    override suspend fun hasCachedContent(): Boolean = false
+
+    override suspend fun getById(id: String): ContentItem? = null
+
+    override suspend fun toggleFavorite(
+        id: String,
+        isFavorite: Boolean,
+    ) = Unit
+
+    override suspend fun markRead(
+        id: String,
+        readAt: Long,
+    ) = Unit
+
+    override suspend fun createCollection(name: String): String = ""
+
+    override suspend fun addToCollection(
+        contentId: String,
+        collectionId: String,
+    ) = Unit
+
+    override suspend fun removeFromCollection(
+        contentId: String,
+        collectionId: String,
+    ) = Unit
+
+    override suspend fun getCollectionsForContent(
+        contentId: String,
+    ): List<com.example.engagepulse.data.local.CollectionEntity> = emptyList()
 }
 
 private class FakeRemoteConfigRepository : RemoteConfigRepository {

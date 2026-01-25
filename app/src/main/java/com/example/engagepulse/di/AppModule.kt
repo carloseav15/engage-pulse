@@ -24,6 +24,8 @@ import com.example.engagepulse.data.retention.RecentContentManager
 import com.example.engagepulse.data.sync.CloudSyncManager
 import com.example.engagepulse.domain.repository.ContentRepository
 import com.example.engagepulse.notifications.NotificationScheduler
+import com.example.engagepulse.observability.CrashReporter
+import com.example.engagepulse.observability.FirebaseCrashReporter
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
@@ -117,7 +119,8 @@ object AppModule {
         api: GuardianApi,
         database: ContentDatabase,
         syncManager: CloudSyncManager,
-    ): ContentRepository = CachedContentRepository(api, database, syncManager)
+        crashReporter: CrashReporter,
+    ): ContentRepository = CachedContentRepository(api, database, syncManager, crashReporter)
 
     @Provides
     @Singleton
@@ -169,6 +172,10 @@ object AppModule {
     @Provides
     @Singleton
     fun provideAnalyticsTracker(tracker: FirebaseAnalyticsTracker): AnalyticsTracker = tracker
+
+    @Provides
+    @Singleton
+    fun provideCrashReporter(reporter: FirebaseCrashReporter): CrashReporter = reporter
 
     @Provides
     @Singleton

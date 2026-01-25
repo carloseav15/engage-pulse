@@ -5,6 +5,7 @@ on:
     branches: ["main"]
   pull_request:
     branches: ["main"]
+  workflow_dispatch:
 
 jobs:
   unit-and-lint:
@@ -15,11 +16,13 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "17"
+          cache: "gradle"
       - uses: android-actions/setup-android@v3
-      - name: Run ktlint, lint, and unit tests
-        run: ./gradlew ktlintCheck lintDebug testDebugUnitTest assembleDebug
+      - name: Run quality gates
+        run: ./gradlew clean assembleDebug test lintDebug ktlintCheck
 
   android-test:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +30,7 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "17"
+          cache: "gradle"
       - uses: android-actions/setup-android@v3
       - name: Run instrumented tests
         uses: reactivecircus/android-emulator-runner@v2

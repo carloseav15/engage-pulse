@@ -2,6 +2,7 @@ package com.example.engagepulse.ui.state
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.example.engagepulse.analytics.AnalyticsEvents
 import com.example.engagepulse.analytics.AnalyticsParams
@@ -12,6 +13,7 @@ import com.example.engagepulse.data.experiment.RemoteConfigRepository
 import com.example.engagepulse.data.experiment.Variant
 import com.example.engagepulse.data.retention.RecentContent
 import com.example.engagepulse.data.retention.RecentContentManager
+import com.example.engagepulse.domain.model.ContentItem
 import com.example.engagepulse.domain.repository.ContentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +21,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -54,11 +58,21 @@ class HomeViewModel
 
         private val pagingFlow =
             section
-                .flatMapLatest {
-                    if (it == "for_you") {
-                        repository.observePersonalizedFeed()
-                    } else {
-                        repository.observeFeed(it, null)
+                .flatMapLatest { sectionId ->
+                    flow {
+                        val stream =
+                            runCatching {
+                                if (sectionId == "for_you") {
+                                    repository.observePersonalizedFeed()
+                                } else {
+                                    repository.observeFeed(sectionId, null)
+                                }
+                            }.getOrElse {
+                                _uiState.value = HomeUiState.Error("Unable to load feed.")
+                                emit(PagingData.empty<ContentItem>())
+                                return@flow
+                            }
+                        emitAll(stream)
                     }
                 }
                 .cachedIn(viewModelScope)

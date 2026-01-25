@@ -8,8 +8,8 @@ import android.content.Intent
 import android.widget.RemoteViews
 import com.example.engagepulse.MainActivity
 import com.example.engagepulse.R
-import com.example.engagepulse.data.retention.RecentContentManager
-import com.example.engagepulse.di.DataStoreFactory
+import com.example.engagepulse.di.WidgetEntryPoint
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -23,7 +23,9 @@ class RecentContentWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_recent_content)
             val recent =
                 runBlocking {
-                    RecentContentManager(DataStoreFactory.provide(context)).recentFlow.first()
+                    val entryPoint =
+                        EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
+                    entryPoint.recentContentManager().recentFlow.first()
                 }
             val title = recent?.title ?: "Open EngagePulse"
             views.setTextViewText(R.id.widget_title, title)

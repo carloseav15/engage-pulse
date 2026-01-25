@@ -14,6 +14,8 @@ import com.example.engagepulse.data.remote.toEntity
 import com.example.engagepulse.data.sync.CloudSyncManager
 import com.example.engagepulse.domain.model.ContentItem
 import com.example.engagepulse.domain.repository.ContentRepository
+import com.example.engagepulse.observability.AppLogger
+import com.example.engagepulse.observability.CrashReporter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
@@ -22,6 +24,7 @@ class CachedContentRepository(
     private val api: GuardianApi,
     private val database: ContentDatabase,
     private val syncManager: CloudSyncManager,
+    private val crashReporter: CrashReporter,
 ) : ContentRepository {
     private val dao = database.contentDao()
     private val favoriteDao = database.favoriteDao()
@@ -41,7 +44,7 @@ class CachedContentRepository(
                     prefetchDistance = 5,
                     enablePlaceholders = false,
                 ),
-            remoteMediator = ContentRemoteMediator(database, api, section, query, streamKey),
+            remoteMediator = ContentRemoteMediator(database, api, section, query, streamKey, crashReporter),
             pagingSourceFactory = { dao.pagingSource() },
         ).flow.map { pagingData ->
             pagingData.map { entity -> entity.toDomain() }
@@ -87,7 +90,7 @@ class CachedContentRepository(
                     prefetchDistance = 5,
                     enablePlaceholders = false,
                 ),
-            pagingSourceFactory = { RemoteContentPagingSource(api, section = null, query = query) },
+            pagingSourceFactory = { RemoteContentPagingSource(api, section = null, query = query, crashReporter) },
         ).flow
     }
 
@@ -128,15 +131,29 @@ class CachedContentRepository(
     override suspend fun refresh() {
         if (apiKey.isBlank()) return
         val posts =
-            api.search(
-                page = 1,
-                pageSize = 40,
-                showFields = GuardianRequestDefaults.showFields,
-                section = null,
-                query = null,
-                orderBy = GuardianRequestDefaults.orderBy,
-                apiKey = apiKey,
-            ).response.results
+            runCatching {
+                api.search(
+                    page = 1,
+                    pageSize = 40,
+                    showFields = GuardianRequestDefaults.showFields,
+                    section = null,
+                    query = null,
+                    orderBy = GuardianRequestDefaults.orderBy,
+                    apiKey = apiKey,
+                ).response.results
+            }.getOrElse { throwable ->
+                AppLogger.warn(
+                    tag = "ContentRepository",
+                    event = "refresh_network_failure",
+                    data = mapOf("source" to "guardian"),
+                    throwable = throwable,
+                )
+                crashReporter.recordException(
+                    throwable,
+                    mapOf("layer" to "repository", "operation" to "refresh"),
+                )
+                return
+            }
         val favoriteIds = favoriteDao.getFavoriteIds().toSet()
         val readStates =
             if (posts.isEmpty()) {
@@ -145,13 +162,27 @@ class CachedContentRepository(
                 dao.getReadStates(posts.map { it.id }).associateBy { it.id }
             }
         val entities =
-            posts.map { post ->
+            posts.mapNotNull { post ->
                 val readState = readStates[post.id]
-                post.toEntity(
-                    isFavorite = favoriteIds.contains(post.id.toString()),
-                    isRead = readState?.isRead ?: false,
-                    lastReadAt = readState?.lastReadAt ?: 0L,
-                )
+                runCatching {
+                    post.toEntity(
+                        isFavorite = favoriteIds.contains(post.id.toString()),
+                        isRead = readState?.isRead ?: false,
+                        lastReadAt = readState?.lastReadAt ?: 0L,
+                    )
+                }.getOrElse { throwable ->
+                    AppLogger.warn(
+                        tag = "ContentRepository",
+                        event = "refresh_mapping_failure",
+                        data = mapOf("source" to "guardian"),
+                        throwable = throwable,
+                    )
+                    crashReporter.recordException(
+                        throwable,
+                        mapOf("layer" to "repository", "operation" to "refresh_map"),
+                    )
+                    null
+                }
             }
         dao.upsertAll(entities)
     }
@@ -170,15 +201,40 @@ class CachedContentRepository(
                     showFields = GuardianRequestDefaults.showFields,
                     apiKey = apiKey,
                 )
+            }.onFailure { throwable ->
+                AppLogger.warn(
+                    tag = "ContentRepository",
+                    event = "detail_network_failure",
+                    data = mapOf("source" to "guardian"),
+                    throwable = throwable,
+                )
+                crashReporter.recordException(
+                    throwable,
+                    mapOf("layer" to "repository", "operation" to "fetch_detail"),
+                )
             }.getOrNull()?.response?.content ?: return null
         val readState = dao.getReadStates(listOf(id)).firstOrNull()
         val isFavorite = favoriteDao.isFavorite(id)
         val entity =
-            networkResult.toEntity(
-                isFavorite = isFavorite,
-                isRead = readState?.isRead ?: false,
-                lastReadAt = readState?.lastReadAt ?: 0L,
-            )
+            runCatching {
+                networkResult.toEntity(
+                    isFavorite = isFavorite,
+                    isRead = readState?.isRead ?: false,
+                    lastReadAt = readState?.lastReadAt ?: 0L,
+                )
+            }.getOrElse { throwable ->
+                AppLogger.warn(
+                    tag = "ContentRepository",
+                    event = "detail_mapping_failure",
+                    data = mapOf("source" to "guardian"),
+                    throwable = throwable,
+                )
+                crashReporter.recordException(
+                    throwable,
+                    mapOf("layer" to "repository", "operation" to "detail_map"),
+                )
+                return null
+            }
         dao.upsert(entity)
         return entity.toDomain()
     }

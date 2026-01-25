@@ -6,6 +6,8 @@ import com.example.engagepulse.BuildConfig
 import com.example.engagepulse.data.remote.GuardianApi
 import com.example.engagepulse.data.remote.toDomain
 import com.example.engagepulse.domain.model.ContentItem
+import com.example.engagepulse.observability.AppLogger
+import com.example.engagepulse.observability.CrashReporter
 import retrofit2.HttpException
 import java.io.IOException
 
@@ -13,6 +15,7 @@ class RemoteContentPagingSource(
     private val api: GuardianApi,
     private val section: String?,
     private val query: String?,
+    private val crashReporter: CrashReporter,
 ) : PagingSource<Int, ContentItem>() {
     private val apiKey = BuildConfig.GUARDIAN_API_KEY
 
@@ -39,7 +42,22 @@ class RemoteContentPagingSource(
                     orderBy = GuardianRequestDefaults.orderBy,
                     apiKey = apiKey,
                 )
-            val items = response.response.results.map { it.toDomain() }
+            val items =
+                response.response.results.mapNotNull { result ->
+                    runCatching { result.toDomain() }.getOrElse { throwable ->
+                        AppLogger.warn(
+                            tag = "RemoteContentPagingSource",
+                            event = "paging_mapping_failure",
+                            data = mapOf("source" to "guardian"),
+                            throwable = throwable,
+                        )
+                        crashReporter.recordException(
+                            throwable,
+                            mapOf("layer" to "paging", "operation" to "map_domain"),
+                        )
+                        null
+                    }
+                }
             val endReached = response.response.currentPage >= response.response.pages
             LoadResult.Page(
                 data = items,
@@ -47,8 +65,28 @@ class RemoteContentPagingSource(
                 nextKey = if (endReached) null else page + 1,
             )
         } catch (exception: IOException) {
+            AppLogger.warn(
+                tag = "RemoteContentPagingSource",
+                event = "paging_io_failure",
+                data = mapOf("section" to (section ?: "latest")),
+                throwable = exception,
+            )
+            crashReporter.recordException(
+                exception,
+                mapOf("layer" to "paging", "operation" to "load", "type" to "io"),
+            )
             LoadResult.Error(exception)
         } catch (exception: HttpException) {
+            AppLogger.warn(
+                tag = "RemoteContentPagingSource",
+                event = "paging_http_failure",
+                data = mapOf("section" to (section ?: "latest"), "code" to exception.code().toString()),
+                throwable = exception,
+            )
+            crashReporter.recordException(
+                exception,
+                mapOf("layer" to "paging", "operation" to "load", "type" to "http"),
+            )
             LoadResult.Error(exception)
         }
     }

@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "EngagePulse"
 include(":app")
+include(":baselineprofile")

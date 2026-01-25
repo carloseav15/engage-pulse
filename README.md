@@ -18,6 +18,14 @@ EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: o
 - DataStore (experiment assignment)
 - Hilt (app DI scaffolding, minimal usage)
 
+## Quality & Reliability
+- CI gates: `./gradlew clean assembleDebug test lintDebug ktlintCheck` on PRs.
+- Crash/ANR: Crashlytics enabled only for release builds; disabled in debug by default.
+- Structured logging: `AppLogger` + `CrashReporter` for non-fatal network/paging/sync failures.
+- Tests: unit tests + Room DAO instrumented tests + Compose UI smoke test.
+- Baseline profile: run `./gradlew :baselineprofile:connectedAndroidTest` on a device/emulator to generate; then build release to package it.
+- Startup metric: debug-only log for first content render (tag: `Startup`).
+
 ## Architecture overview
 - MVVM UI state via sealed classes
 - Repository pattern (domain interface + data implementations)

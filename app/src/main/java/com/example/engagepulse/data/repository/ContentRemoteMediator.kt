@@ -11,6 +11,8 @@ import com.example.engagepulse.data.local.ContentEntity
 import com.example.engagepulse.data.local.RemoteKeys
 import com.example.engagepulse.data.remote.GuardianApi
 import com.example.engagepulse.data.remote.toEntity
+import com.example.engagepulse.observability.AppLogger
+import com.example.engagepulse.observability.CrashReporter
 import retrofit2.HttpException
 import java.io.IOException
 
@@ -21,6 +23,7 @@ class ContentRemoteMediator(
     private val section: String?,
     private val query: String?,
     private val streamKey: String,
+    private val crashReporter: CrashReporter,
 ) : RemoteMediator<Int, ContentEntity>() {
     private val apiKey = BuildConfig.GUARDIAN_API_KEY
 
@@ -79,13 +82,27 @@ class ContentRemoteMediator(
                     database.contentDao().clearAll()
                 }
                 val entities =
-                    results.map { post ->
+                    results.mapNotNull { post ->
                         val readState = readStates[post.id]
-                        post.toEntity(
-                            isFavorite = favoriteIds.contains(post.id.toString()),
-                            isRead = readState?.isRead ?: false,
-                            lastReadAt = readState?.lastReadAt ?: 0L,
-                        )
+                        runCatching {
+                            post.toEntity(
+                                isFavorite = favoriteIds.contains(post.id.toString()),
+                                isRead = readState?.isRead ?: false,
+                                lastReadAt = readState?.lastReadAt ?: 0L,
+                            )
+                        }.getOrElse { throwable ->
+                            AppLogger.warn(
+                                tag = "ContentRemoteMediator",
+                                event = "paging_mapping_failure",
+                                data = mapOf("source" to "guardian"),
+                                throwable = throwable,
+                            )
+                            crashReporter.recordException(
+                                throwable,
+                                mapOf("layer" to "paging", "operation" to "map_entity"),
+                            )
+                            null
+                        }
                     }
 
                 val keys =
@@ -104,8 +121,28 @@ class ContentRemoteMediator(
 
             MediatorResult.Success(endOfPaginationReached = endOfPaginationReached)
         } catch (exception: IOException) {
+            AppLogger.warn(
+                tag = "ContentRemoteMediator",
+                event = "paging_io_failure",
+                data = mapOf("section" to (section ?: "latest")),
+                throwable = exception,
+            )
+            crashReporter.recordException(
+                exception,
+                mapOf("layer" to "paging", "operation" to "load", "type" to "io"),
+            )
             MediatorResult.Error(exception)
         } catch (exception: HttpException) {
+            AppLogger.warn(
+                tag = "ContentRemoteMediator",
+                event = "paging_http_failure",
+                data = mapOf("section" to (section ?: "latest"), "code" to exception.code().toString()),
+                throwable = exception,
+            )
+            crashReporter.recordException(
+                exception,
+                mapOf("layer" to "paging", "operation" to "load", "type" to "http"),
+            )
             MediatorResult.Error(exception)
         }
     }
