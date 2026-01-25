@@ -30,6 +30,17 @@ EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: o
 - `docs/08-performance.md`
 - `docs/09-glossary.md`
 - `docs/10-setup-troubleshooting.md`
+- `docs/11-core-architecture-basics.md`
+- `docs/12-compose-state-management.md`
+- `docs/13-di-hilt-explained.md`
+- `docs/14-remote-config-guide.md`
+- `docs/15-crashlytics-debugging.md`
+- `docs/16-firebase-messaging-explained.md`
+- `docs/17-github-actions-explained.md`
+- `docs/18-testing-system-explained.md`
+- `docs/19-ksp-kapt-explained.md`
+- `docs/20-runtime-flow.md`
+- `docs/EXPLICACION.md`
 
 ## Learning Path
 1. `docs/00-overview.md`
@@ -42,6 +53,16 @@ EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: o
 8. `docs/07-quality-ci-testing.md`
 9. `docs/08-performance.md`
 10. `docs/10-setup-troubleshooting.md`
+11. `docs/11-core-architecture-basics.md`
+12. `docs/12-compose-state-management.md`
+13. `docs/13-di-hilt-explained.md`
+14. `docs/14-remote-config-guide.md`
+15. `docs/15-crashlytics-debugging.md`
+16. `docs/16-firebase-messaging-explained.md`
+17. `docs/17-github-actions-explained.md`
+18. `docs/18-testing-system-explained.md`
+19. `docs/19-ksp-kapt-explained.md`
+20. `docs/20-runtime-flow.md`
 
 ## How to run locally (short)
 - Set `GUARDIAN_API_KEY` in `local.properties` or env var.
