@@ -159,6 +159,9 @@ class HomeViewModel
 
         fun selectSection(sectionId: String?) {
             _section.value = sectionId
+            viewModelScope.launch {
+                repository.refresh(force = true)
+            }
             analytics.track(
                 eventName = AnalyticsEvents.SECTION_SELECTED,
                 params =

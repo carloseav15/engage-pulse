@@ -92,6 +92,12 @@ The “For You” feed uses an on‑device scoring model (SQLite ordering) that 
 - Feature entry points are flag‑ready via Remote Config + experiments.
 - Build optimization: Gradle build cache + incremental kapt enabled.
 
+## Product hardening
+- Cache policy: 24h TTL for feed refresh; manual refresh on section change.
+- Freshness model: `lastUpdatedAt` tracked per item; stale items rehydrate from network.
+- Offline reconciliation: local favorites/collections update immediately; sync retries are deferred and logged.
+- Conflict strategy: last-write-wins for favorites and collection items.
+
 ## Analytics events tracked
 All events go through a validated analytics pipeline (schema + required params). Core events:
 - `screen_view` (screen_name)

@@ -114,6 +114,7 @@ object AppModule {
                 MIGRATION_7_8,
                 MIGRATION_8_9,
                 MIGRATION_9_10,
+                MIGRATION_10_11,
             )
             .build()
     }
@@ -359,6 +360,15 @@ private val MIGRATION_9_10 =
                 INSERT OR IGNORE INTO favorite_ids (id, createdAt)
                 SELECT id, lastReadAt FROM content_items WHERE isFavorite = 1
                 """.trimIndent(),
+            )
+        }
+    }
+
+private val MIGRATION_10_11 =
+    object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE content_items ADD COLUMN lastUpdatedAt INTEGER NOT NULL DEFAULT 0",
             )
         }
     }

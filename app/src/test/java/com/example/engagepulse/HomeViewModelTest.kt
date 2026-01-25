@@ -229,9 +229,11 @@ private class FakeRepository(
     override fun observeCollectionItems(collectionId: String): Flow<PagingData<ContentItem>> =
         flowOf(PagingData.from(emptyList()))
 
-    override suspend fun refresh() = Unit
+    override suspend fun refresh(force: Boolean) = Unit
 
     override suspend fun hasCachedContent(): Boolean = feed.isNotEmpty()
+
+    override suspend fun isCacheFresh(): Boolean = feed.isNotEmpty()
 
     override suspend fun getById(id: String): ContentItem? = feed.firstOrNull { it.id == id }
 
@@ -300,9 +302,11 @@ private class ThrowingRepository : ContentRepository {
     override fun observeCollectionItems(collectionId: String): Flow<PagingData<ContentItem>> =
         flowOf(PagingData.empty())
 
-    override suspend fun refresh() = Unit
+    override suspend fun refresh(force: Boolean) = Unit
 
     override suspend fun hasCachedContent(): Boolean = false
+
+    override suspend fun isCacheFresh(): Boolean = false
 
     override suspend fun getById(id: String): ContentItem? = null
 

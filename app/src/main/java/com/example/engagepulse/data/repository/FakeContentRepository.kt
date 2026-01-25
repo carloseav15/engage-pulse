@@ -94,9 +94,11 @@ class FakeContentRepository : ContentRepository {
     override fun observeCollectionItems(collectionId: String): Flow<PagingData<ContentItem>> =
         flowOf(PagingData.from(emptyList()))
 
-    override suspend fun refresh() = Unit
+    override suspend fun refresh(force: Boolean) = Unit
 
     override suspend fun hasCachedContent(): Boolean = items.isNotEmpty()
+
+    override suspend fun isCacheFresh(): Boolean = items.isNotEmpty()
 
     override suspend fun getById(id: String): ContentItem? = items.firstOrNull { it.id == id }
 

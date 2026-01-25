@@ -22,9 +22,11 @@ interface ContentRepository {
 
     fun observeCollectionItems(collectionId: String): Flow<PagingData<ContentItem>>
 
-    suspend fun refresh()
+    suspend fun refresh(force: Boolean = false)
 
     suspend fun hasCachedContent(): Boolean
+
+    suspend fun isCacheFresh(): Boolean
 
     suspend fun getById(id: String): ContentItem?
 

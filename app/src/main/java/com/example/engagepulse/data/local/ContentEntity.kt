@@ -17,4 +17,5 @@ data class ContentEntity(
     val isFavorite: Boolean = false,
     val isRead: Boolean = false,
     val lastReadAt: Long = 0L,
+    val lastUpdatedAt: Long = 0L,
 )

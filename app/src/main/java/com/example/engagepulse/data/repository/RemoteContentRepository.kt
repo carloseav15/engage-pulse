@@ -69,9 +69,11 @@ class RemoteContentRepository(
 
     override fun observeCollectionItems(collectionId: String): Flow<PagingData<ContentItem>> = observeFavorites()
 
-    override suspend fun refresh() = Unit
+    override suspend fun refresh(force: Boolean) = Unit
 
     override suspend fun hasCachedContent(): Boolean = false
+
+    override suspend fun isCacheFresh(): Boolean = false
 
     override suspend fun getById(id: String): ContentItem? {
         if (apiKey.isBlank()) return null

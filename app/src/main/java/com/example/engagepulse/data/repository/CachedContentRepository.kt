@@ -19,6 +19,7 @@ import com.example.engagepulse.observability.CrashReporter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 class CachedContentRepository(
     private val api: GuardianApi,
@@ -26,6 +27,7 @@ class CachedContentRepository(
     private val syncManager: CloudSyncManager,
     private val crashReporter: CrashReporter,
 ) : ContentRepository {
+    private val cacheTtlMillis = TimeUnit.HOURS.toMillis(24)
     private val dao = database.contentDao()
     private val favoriteDao = database.favoriteDao()
     private val apiKey = BuildConfig.GUARDIAN_API_KEY
@@ -128,8 +130,9 @@ class CachedContentRepository(
         }
     }
 
-    override suspend fun refresh() {
+    override suspend fun refresh(force: Boolean) {
         if (apiKey.isBlank()) return
+        if (!force && isCacheFresh()) return
         val posts =
             runCatching {
                 api.search(
@@ -185,13 +188,22 @@ class CachedContentRepository(
                 }
             }
         dao.upsertAll(entities)
+        dao.updateLastUpdatedAt(
+            ids = entities.map { it.id },
+            timestamp = System.currentTimeMillis(),
+        )
     }
 
     override suspend fun hasCachedContent(): Boolean = dao.count() > 0
 
+    override suspend fun isCacheFresh(): Boolean {
+        val latest = dao.latestUpdatedAt() ?: 0L
+        return latest > 0 && System.currentTimeMillis() - latest < cacheTtlMillis
+    }
+
     override suspend fun getById(id: String): ContentItem? {
         val cached = dao.getById(id)?.toDomain()
-        if (cached != null) return cached
+        if (cached != null && isCacheFresh()) return cached
 
         if (apiKey.isBlank()) return null
         val networkResult =
@@ -236,6 +248,10 @@ class CachedContentRepository(
                 return null
             }
         dao.upsert(entity)
+        dao.updateLastUpdatedAt(
+            ids = listOf(entity.id),
+            timestamp = System.currentTimeMillis(),
+        )
         return entity.toDomain()
     }
 
@@ -257,6 +273,13 @@ class CachedContentRepository(
             }
         }
         runCatching { syncManager.pushFavorite(id, isFavorite) }
+            .onFailure {
+                AppLogger.warn(
+                    tag = "ContentRepository",
+                    event = "favorite_sync_deferred",
+                    data = mapOf("content_id" to id),
+                )
+            }
         val section = dao.getSectionById(id)
         if (section != null) {
             updateTopicWeight(section, if (isFavorite) 3 else -1)
@@ -284,6 +307,13 @@ class CachedContentRepository(
             )
         database.collectionDao().insertCollection(entity)
         runCatching { syncManager.pushCollection(entity) }
+            .onFailure {
+                AppLogger.warn(
+                    tag = "ContentRepository",
+                    event = "collection_sync_deferred",
+                    data = mapOf("collection_id" to id),
+                )
+            }
         return id
     }
 
@@ -298,6 +328,13 @@ class CachedContentRepository(
             ),
         )
         runCatching { syncManager.pushCollectionItemAdded(contentId, collectionId) }
+            .onFailure {
+                AppLogger.warn(
+                    tag = "ContentRepository",
+                    event = "collection_item_sync_deferred",
+                    data = mapOf("collection_id" to collectionId, "content_id" to contentId),
+                )
+            }
     }
 
     override suspend fun removeFromCollection(
@@ -306,6 +343,13 @@ class CachedContentRepository(
     ) {
         database.collectionDao().removeFromCollection(contentId, collectionId)
         runCatching { syncManager.pushCollectionItemRemoved(contentId, collectionId) }
+            .onFailure {
+                AppLogger.warn(
+                    tag = "ContentRepository",
+                    event = "collection_item_remove_sync_deferred",
+                    data = mapOf("collection_id" to collectionId, "content_id" to contentId),
+                )
+            }
     }
 
     override suspend fun getCollectionsForContent(

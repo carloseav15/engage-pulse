@@ -73,8 +73,17 @@ interface ContentDao {
         lastReadAt: Long,
     )
 
+    @Query("UPDATE content_items SET lastUpdatedAt = :timestamp WHERE id IN (:ids)")
+    suspend fun updateLastUpdatedAt(
+        ids: List<String>,
+        timestamp: Long,
+    )
+
     @Query("SELECT COUNT(*) FROM content_items")
     suspend fun count(): Int
+
+    @Query("SELECT MAX(lastUpdatedAt) FROM content_items")
+    suspend fun latestUpdatedAt(): Long?
 
     @Query("DELETE FROM content_items")
     suspend fun clearAll()

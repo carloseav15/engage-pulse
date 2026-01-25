@@ -75,5 +75,6 @@ fun GuardianContent.toEntity(
         isFavorite = isFavorite,
         isRead = isRead,
         lastReadAt = lastReadAt,
+        lastUpdatedAt = System.currentTimeMillis(),
     )
 }
