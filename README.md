@@ -175,5 +175,14 @@ The `FirestoreSyncTest` will automatically skip if emulators are not running.
   - `./gradlew ktlintCheck`
 - CI workflow summary
   - CI should run `clean assembleDebug test lintDebug ktlintCheck` on pull requests
+
+## Secrets Setup
+- Local development
+  - `local.properties`:
+    - `GUARDIAN_API_KEY=your_key_here`
+  - or environment variable:
+    - `export GUARDIAN_API_KEY=your_key_here`
+- Without secrets
+  - The app will build, but the content feed will fail to load and surface an error until a valid Guardian API key is provided.
 ## Documentación
 - Consulta la explicación completa en `docs/EXPLICACION.md`.

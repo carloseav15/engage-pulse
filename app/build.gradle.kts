@@ -34,6 +34,7 @@ android {
         val guardianApiKey =
             (project.findProperty("GUARDIAN_API_KEY") as? String)
                 ?: localProps.getProperty("GUARDIAN_API_KEY")
+                ?: System.getenv("GUARDIAN_API_KEY")
                 ?: ""
         buildConfigField("String", "GUARDIAN_API_KEY", "\"$guardianApiKey\"")
     }
