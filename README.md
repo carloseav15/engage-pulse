@@ -18,6 +18,48 @@ EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: o
 - DataStore (experiment assignment)
 - Hilt (app DI scaffolding, minimal usage)
 
+## Docs
+- `docs/00-overview.md`
+- `docs/01-architecture.md`
+- `docs/02-compose-ui.md`
+- `docs/03-data-offline-paging.md`
+- `docs/04-di-hilt.md`
+- `docs/05-firebase-stack.md`
+- `docs/06-experiments-analytics.md`
+- `docs/07-quality-ci-testing.md`
+- `docs/08-performance.md`
+- `docs/09-glossary.md`
+- `docs/10-setup-troubleshooting.md`
+
+## Learning Path
+1. `docs/00-overview.md`
+2. `docs/01-architecture.md`
+3. `docs/02-compose-ui.md`
+4. `docs/03-data-offline-paging.md`
+5. `docs/04-di-hilt.md`
+6. `docs/05-firebase-stack.md`
+7. `docs/06-experiments-analytics.md`
+8. `docs/07-quality-ci-testing.md`
+9. `docs/08-performance.md`
+10. `docs/10-setup-troubleshooting.md`
+
+## How to run locally (short)
+- Set `GUARDIAN_API_KEY` in `local.properties` or env var.
+- Copy `app/google-services.json.template` to `app/google-services.json`.
+- Run `./gradlew assembleDebug`.
+
+## How to configure Firebase
+- See `docs/05-firebase-stack.md`.
+
+## How to configure secrets
+- See `docs/10-setup-troubleshooting.md` and `README.md` → “Secrets Setup”.
+
+## How to test features
+- See `docs/07-quality-ci-testing.md`.
+
+## How to debug common problems
+- See `docs/10-setup-troubleshooting.md`.
+
 ## Quality & Reliability
 - CI gates: `./gradlew clean assembleDebug test lintDebug ktlintCheck` on PRs.
 - Crash/ANR: Crashlytics enabled only for release builds; disabled in debug by default.
