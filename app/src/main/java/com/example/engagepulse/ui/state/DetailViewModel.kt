@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.engagepulse.analytics.AnalyticsEvents
 import com.example.engagepulse.analytics.AnalyticsParams
 import com.example.engagepulse.analytics.AnalyticsTracker
+import com.example.engagepulse.data.growth.ReferralManager
 import com.example.engagepulse.data.preferences.ReadingFont
 import com.example.engagepulse.data.preferences.ReadingPreferences
 import com.example.engagepulse.data.preferences.ReadingPreferencesManager
@@ -36,6 +37,7 @@ class DetailViewModel
         private val streakManager: ReadingStreakManager,
         private val reminderScheduler: ReminderScheduler,
         private val readingPreferencesManager: ReadingPreferencesManager,
+        private val referralManager: ReferralManager,
         @ApplicationContext private val appContext: Context,
     ) : ViewModel() {
         private val contentId: String =
@@ -59,7 +61,12 @@ class DetailViewModel
                     ),
                 )
 
+        val referralCode: StateFlow<String?> =
+            referralManager.codeFlow
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
         init {
+            viewModelScope.launch { referralManager.ensureCode() }
             load()
         }
 
@@ -127,6 +134,8 @@ class DetailViewModel
                     mapOf(
                         AnalyticsParams.CONTENT_ID to id,
                         AnalyticsParams.SOURCE_SCREEN to "detail",
+                        AnalyticsParams.REFERRAL_CODE to (referralCode.value ?: ""),
+                        AnalyticsParams.SHARE_CHANNEL to "share_sheet",
                     ),
             )
         }

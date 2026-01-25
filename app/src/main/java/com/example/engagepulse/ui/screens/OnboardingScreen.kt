@@ -56,12 +56,12 @@ fun OnboardingScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            text = "Build your daily brief",
+            text = "Shape your EngagePulse brief",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            text = "Pick topics you care about. You can change this later.",
+            text = "Pick the topics you want in your daily pulse. You can change this later.",
             style = MaterialTheme.typography.bodyMedium,
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

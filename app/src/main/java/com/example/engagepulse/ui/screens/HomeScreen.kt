@@ -1,5 +1,6 @@
 package com.example.engagepulse.ui.screens
 
+import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
@@ -76,6 +77,7 @@ fun HomeScreen(
     val variant by viewModel.variantFlow.collectAsState()
     val recent by viewModel.recentFlow.collectAsState()
     val streak by viewModel.streakFlow.collectAsState()
+    val referralCode by viewModel.referralCodeFlow.collectAsState()
     val selectedSection by viewModel.section.collectAsState()
     val flags by viewModel.flagsFlow.collectAsState()
     val isPremium by viewModel.premiumFlow.collectAsState()
@@ -145,6 +147,7 @@ fun HomeScreen(
                 onOpenNotificationPrefs = onOpenNotificationPrefs,
                 onOpenCollections = onOpenCollections,
                 onOpenPremium = onOpenPremium,
+                onInvite = { shareInvite(context, referralCode) },
                 modifier = modifier,
                 isOnline = isOnline,
                 onOpenFavoritesFromBanner = onOpenFavorites,
@@ -181,6 +184,7 @@ private fun HomeFeedContent(
     onOpenNotificationPrefs: () -> Unit,
     onOpenCollections: () -> Unit,
     onOpenPremium: () -> Unit,
+    onInvite: () -> Unit,
     modifier: Modifier = Modifier,
     isOnline: Boolean,
     onOpenFavoritesFromBanner: () -> Unit,
@@ -245,6 +249,7 @@ private fun HomeFeedContent(
                             onOpenSearch = onOpenSearch,
                             onOpenNotificationPrefs = onOpenNotificationPrefs,
                             onOpenCollections = onOpenCollections,
+                            onInvite = onInvite,
                             recent = recent,
                             onContinue = onOpenDetail,
                             streakCount = streakCount,
@@ -341,6 +346,7 @@ private fun LoadingState(
                 onOpenSearch = { },
                 onOpenNotificationPrefs = { },
                 onOpenCollections = { },
+                onInvite = { },
                 recent = null,
                 onContinue = { },
                 streakCount = 0,
@@ -415,6 +421,26 @@ private fun errorMessageFor(throwable: Throwable): String {
         is IllegalStateException -> throwable.message ?: "Configuration error."
         else -> throwable.message ?: "Unable to load feed."
     }
+}
+
+private fun shareInvite(
+    context: android.content.Context,
+    referralCode: String?,
+) {
+    val baseUrl = "https://engagepulse.app/invite"
+    val url =
+        if (referralCode.isNullOrBlank()) {
+            baseUrl
+        } else {
+            "$baseUrl?ref=$referralCode"
+        }
+    val shareText = "Join EngagePulse and build your daily brief.\n$url"
+    val intent =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, shareText)
+        }
+    context.startActivity(Intent.createChooser(intent, "Invite via"))
 }
 
 @Composable
@@ -503,6 +529,7 @@ private fun FeedHeader(
     onOpenSearch: (String) -> Unit,
     onOpenNotificationPrefs: () -> Unit,
     onOpenCollections: () -> Unit,
+    onInvite: () -> Unit,
     recent: RecentContent?,
     onContinue: (String) -> Unit,
     streakCount: Int,
@@ -523,12 +550,12 @@ private fun FeedHeader(
         }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = "Daily brief",
+            text = "EngagePulse Brief",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            text = "Editorial picks tailored for mobile engagement.",
+            text = "Your personalized news pulse for the day.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -565,6 +592,9 @@ private fun FeedHeader(
         }
         TextButton(onClick = onOpenNotificationPrefs) {
             Text("Notification preferences")
+        }
+        TextButton(onClick = onInvite) {
+            Text("Invite a teammate")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(

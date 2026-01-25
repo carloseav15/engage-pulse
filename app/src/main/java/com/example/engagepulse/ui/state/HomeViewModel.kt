@@ -12,6 +12,7 @@ import com.example.engagepulse.data.experiment.ExperimentManager
 import com.example.engagepulse.data.experiment.RemoteConfigFlags
 import com.example.engagepulse.data.experiment.RemoteConfigRepository
 import com.example.engagepulse.data.experiment.Variant
+import com.example.engagepulse.data.growth.ReferralManager
 import com.example.engagepulse.data.retention.ReadingStreakManager
 import com.example.engagepulse.data.retention.RecentContent
 import com.example.engagepulse.data.retention.RecentContentManager
@@ -45,6 +46,7 @@ class HomeViewModel
         streakManager: ReadingStreakManager,
         entitlementManager: EntitlementManager,
         private val reminderScheduler: ReminderScheduler,
+        private val referralManager: ReferralManager,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
         val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -81,6 +83,10 @@ class HomeViewModel
             entitlementManager.isPremium
                 .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+        val referralCodeFlow: StateFlow<String?> =
+            referralManager.codeFlow
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
         private val pagingFlow =
             section
                 .flatMapLatest { sectionId ->
@@ -104,6 +110,10 @@ class HomeViewModel
 
         init {
             _uiState.value = HomeUiState.Content(pagingFlow)
+
+            viewModelScope.launch {
+                referralManager.ensureCode()
+            }
 
             viewModelScope.launch {
                 variantFlow.collectLatest { variant ->

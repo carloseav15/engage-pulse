@@ -16,6 +16,7 @@ import com.example.engagepulse.data.experiment.RemoteConfigRepository
 import com.example.engagepulse.data.experiment.SegmentProvider
 import com.example.engagepulse.data.experiment.UserSegment
 import com.example.engagepulse.data.experiment.Variant
+import com.example.engagepulse.data.growth.ReferralManager
 import com.example.engagepulse.data.retention.ReadingStreakManager
 import com.example.engagepulse.data.retention.RecentContentManager
 import com.example.engagepulse.domain.model.ContentItem
@@ -70,6 +71,7 @@ class HomeScreenSmokeTest {
         val recentManager = RecentContentManager(dataStore)
         val streakManager = ReadingStreakManager(dataStore)
         val reminderScheduler = FakeReminderScheduler()
+        val referralManager = ReferralManager(dataStore)
         val viewModel =
             HomeViewModel(
                 repository = FakeRepository(listOf(item)),
@@ -80,6 +82,7 @@ class HomeScreenSmokeTest {
                 streakManager = streakManager,
                 entitlementManager = entitlementManager,
                 reminderScheduler = reminderScheduler,
+                referralManager = referralManager,
             )
 
         composeRule.setContent {

@@ -64,4 +64,6 @@ object AnalyticsParams {
     const val SCREEN_NAME = "screen_name"
     const val SOURCE_SCREEN = "source_screen"
     const val CONVERSION_TYPE = "conversion_type"
+    const val REFERRAL_CODE = "referral_code"
+    const val SHARE_CHANNEL = "share_channel"
 }

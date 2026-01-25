@@ -15,6 +15,7 @@ import com.example.engagepulse.data.experiment.RemoteConfigManager
 import com.example.engagepulse.data.experiment.RemoteConfigRepository
 import com.example.engagepulse.data.experiment.SegmentProvider
 import com.example.engagepulse.data.experiment.UserSegmentProvider
+import com.example.engagepulse.data.growth.ReferralManager
 import com.example.engagepulse.data.local.ContentDatabase
 import com.example.engagepulse.data.local.TopicWeightManager
 import com.example.engagepulse.data.preferences.NotificationPreferencesManager
@@ -181,6 +182,10 @@ object AppModule {
     @Provides
     @Singleton
     fun provideAnalyticsTracker(pipeline: AnalyticsPipeline): AnalyticsTracker = pipeline
+
+    @Provides
+    @Singleton
+    fun provideReferralManager(dataStore: DataStore<Preferences>): ReferralManager = ReferralManager(dataStore)
 
     @Provides
     @Singleton

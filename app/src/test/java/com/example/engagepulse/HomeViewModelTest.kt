@@ -12,6 +12,7 @@ import com.example.engagepulse.data.experiment.RemoteConfigRepository
 import com.example.engagepulse.data.experiment.SegmentProvider
 import com.example.engagepulse.data.experiment.UserSegment
 import com.example.engagepulse.data.experiment.Variant
+import com.example.engagepulse.data.growth.ReferralManager
 import com.example.engagepulse.data.retention.ReadingStreakManager
 import com.example.engagepulse.data.retention.RecentContentManager
 import com.example.engagepulse.domain.model.ContentItem
@@ -92,6 +93,7 @@ class HomeViewModelTest {
                 val recentManager = RecentContentManager(dataStore)
                 val streakManager = ReadingStreakManager(dataStore)
                 val reminderScheduler = FakeReminderScheduler()
+                val referralManager = ReferralManager(dataStore)
 
                 val viewModel =
                     HomeViewModel(
@@ -103,6 +105,7 @@ class HomeViewModelTest {
                         streakManager = streakManager,
                         entitlementManager = entitlementManager,
                         reminderScheduler = reminderScheduler,
+                        referralManager = referralManager,
                     )
 
                 advanceUntilIdle()
@@ -134,6 +137,7 @@ class HomeViewModelTest {
                 val recentManager = RecentContentManager(dataStore)
                 val streakManager = ReadingStreakManager(dataStore)
                 val reminderScheduler = FakeReminderScheduler()
+                val referralManager = ReferralManager(dataStore)
 
                 val viewModel =
                     HomeViewModel(
@@ -145,6 +149,7 @@ class HomeViewModelTest {
                         streakManager = streakManager,
                         entitlementManager = entitlementManager,
                         reminderScheduler = reminderScheduler,
+                        referralManager = referralManager,
                     )
 
                 val state = viewModel.uiState.value as HomeUiState.Content
@@ -178,6 +183,7 @@ class HomeViewModelTest {
                 val recentManager = RecentContentManager(dataStore)
                 val streakManager = ReadingStreakManager(dataStore)
                 val reminderScheduler = FakeReminderScheduler()
+                val referralManager = ReferralManager(dataStore)
 
                 val viewModel =
                     HomeViewModel(
@@ -189,6 +195,7 @@ class HomeViewModelTest {
                         streakManager = streakManager,
                         entitlementManager = entitlementManager,
                         reminderScheduler = reminderScheduler,
+                        referralManager = referralManager,
                     )
 
                 viewModel.trackFeedLoaded(5)

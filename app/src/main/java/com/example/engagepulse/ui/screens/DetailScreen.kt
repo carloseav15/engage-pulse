@@ -71,6 +71,7 @@ fun DetailScreen(
     val collectionsViewModel: ContentCollectionsViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val readingPrefs by viewModel.readingPreferences.collectAsState()
+    val referralCode by viewModel.referralCode.collectAsState()
 
     when (val state = uiState) {
         DetailUiState.Loading -> DetailLoading(modifier)
@@ -83,6 +84,7 @@ fun DetailScreen(
                 viewModel::trackShareClicked,
                 onOpenLink,
                 onOpenSection,
+                referralCode,
                 readingPrefs,
                 viewModel::setTextScale,
                 viewModel::setTheme,
@@ -102,6 +104,7 @@ private fun DetailContent(
     onShare: (String) -> Unit,
     onOpenLink: (String) -> Unit,
     onOpenSection: (String) -> Unit,
+    referralCode: String?,
     readingPreferences: ReadingPreferences,
     onTextScaleChange: (Float) -> Unit,
     onThemeChange: (ReadingTheme) -> Unit,
@@ -252,7 +255,7 @@ private fun DetailContent(
                         }
                         IconButton(onClick = {
                             onShare(item.id)
-                            shareContent(context, item)
+                            shareContent(context, item, referralCode)
                         }) {
                             Icon(
                                 imageVector = Icons.Rounded.Share,
@@ -465,14 +468,25 @@ private fun DetailError(
 private fun shareContent(
     context: android.content.Context,
     item: ContentItem,
+    referralCode: String?,
 ) {
-    val shareText = "${item.title}\n${item.linkUrl}"
+    val shareUrl = buildShareUrl(item.linkUrl, referralCode)
+    val shareText = "${item.title}\n$shareUrl"
     val intent =
         Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, shareText)
         }
     context.startActivity(Intent.createChooser(intent, "Share via"))
+}
+
+private fun buildShareUrl(
+    url: String,
+    referralCode: String?,
+): String {
+    if (referralCode.isNullOrBlank()) return url
+    val separator = if (url.contains("?")) "&" else "?"
+    return "$url${separator}utm_source=app&utm_medium=share&utm_campaign=referral&ref=$referralCode"
 }
 
 private fun openLink(

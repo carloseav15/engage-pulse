@@ -76,6 +76,12 @@ The “For You” feed uses an on‑device scoring model (SQLite ordering) that 
 - Advanced empty/error states with next‑step CTAs (notifications, collections).
 - Micro‑interactions via animated visibility and content size transitions.
 
+## Product differentiation
+- Share attribution stub: share links include UTM params + referral code.
+- Referral structure: each user gets a lightweight referral code stored locally.
+- Growth hook: “Invite a teammate” entry point from Home.
+- Product identity: “EngagePulse Brief” tone across onboarding + home.
+
 ## Analytics events tracked
 All events go through a validated analytics pipeline (schema + required params). Core events:
 - `screen_view` (screen_name)
