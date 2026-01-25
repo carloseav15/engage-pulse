@@ -17,8 +17,14 @@ interface ContentDao {
         LEFT JOIN topic_weights ON lower(content_items.section) = topic_weights.topic
         ORDER BY (
             (CASE WHEN isFavorite = 1 THEN 100 ELSE 0 END) +
-            (CASE WHEN isRead = 0 THEN 10 ELSE 0 END) +
-            (IFNULL(topic_weights.weight, 0) * 2)
+            (CASE WHEN isRead = 0 THEN 15 ELSE 0 END) +
+            (IFNULL(topic_weights.weight, 0) * 2) +
+            (CASE
+                WHEN (strftime('%s','now') - strftime('%s', content_items.publishedAt)) <= 21600 THEN 30
+                WHEN (strftime('%s','now') - strftime('%s', content_items.publishedAt)) <= 86400 THEN 15
+                WHEN (strftime('%s','now') - strftime('%s', content_items.publishedAt)) <= 259200 THEN 5
+                ELSE 0
+            END)
         ) DESC, publishedAt DESC
         """,
     )

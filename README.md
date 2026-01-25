@@ -61,6 +61,13 @@ EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: o
 - Reading streak: streak count increases for consecutive days with a read; surfaced in the Home header.
 - Continue reading: recent item is shown only if opened within the last 48 hours.
 
+## Personalization model
+The “For You” feed uses an on‑device scoring model (SQLite ordering) that combines:
+- Interaction score: favorites (+100) and unread items (+15).
+- Topic affinity: per‑section weights from onboarding + behavior (favorites/read).
+- Recency boost: +30 (≤6h), +15 (≤24h), +5 (≤72h) based on `publishedAt`.
+- Tie‑break: newest `publishedAt`.
+
 ## Analytics events tracked
 All events go through a validated analytics pipeline (schema + required params). Core events:
 - `screen_view` (screen_name)
