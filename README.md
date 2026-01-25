@@ -124,11 +124,12 @@ KPIs mapped to events:
 2. Sync Gradle.
 3. Add your Guardian API key to `local.properties`:
    - `GUARDIAN_API_KEY=your_key_here`
-4. In Firebase Console, enable:
-   - Authentication → Anonymous
-   - Firestore Database (for collections/favorites sync)
-5. Run `./gradlew assembleDebug` or click Run in Android Studio.
-6. Launch on an emulator/device.
+4. Copy `app/google-services.json.template` to `app/google-services.json` and replace the placeholder values with your Firebase project settings (keep this file out of git).
+5. In Firebase Console, enable:
+    - Authentication → Anonymous
+    - Firestore Database (for collections/favorites sync)
+6. Run `./gradlew assembleDebug` or click Run in Android Studio.
+7. Launch on an emulator/device.
 
 ## Firebase emulators (local dev + tests)
 If you want Firestore sync tests to run locally, start Firebase emulators:

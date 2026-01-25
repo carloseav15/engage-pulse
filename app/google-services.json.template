@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "407483299861",
-    "project_id": "test-c2075",
-    "storage_bucket": "test-c2075.firebasestorage.app"
+    "project_number": "000000000000",
+    "project_id": "your-project-id",
+    "storage_bucket": "your-project-id.appspot.com"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:407483299861:android:28f659dddd43d858ff761c",
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
         "android_client_info": {
           "package_name": "com.example.engagepulse"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyANNcu0u7BeD0bAsnqHgp9T3-vyePbjQAE"
+          "current_key": "YOUR_API_KEY"
         }
       ],
       "services": {
