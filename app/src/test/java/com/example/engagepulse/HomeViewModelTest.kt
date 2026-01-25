@@ -172,7 +172,7 @@ class HomeViewModelTest {
 
                 viewModel.trackFeedLoaded(5)
 
-                assertTrue(analytics.events.contains(AnalyticsEvents.FEED_LOADED))
+                assertTrue(analytics.events.contains(AnalyticsEvents.CONTENT_IMPRESSION))
             } finally {
                 scope.cancel()
             }

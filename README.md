@@ -43,12 +43,20 @@ EngagePulse is a ReachMobi‑aligned portfolio app for content feeds at scale: o
 - Both map to the same favorite toggle logic to keep behavior consistent.
 
 ## Analytics events tracked
-All events are logged through a simple `AnalyticsTracker` abstraction (default logs to Logcat):
-- `feed_loaded` (count)
-- `content_opened` (id)
-- `favorite_toggled` (id, isFavorite)
-- `share_clicked` (id)
-- `experiment_assigned` (variant)
+All events go through a validated analytics pipeline (schema + required params). Core events:
+- `screen_view` (screen_name)
+- `content_impression` (screen_name, count, section)
+- `content_open` (content_id, source_screen)
+- `favorite_toggle` (content_id, is_favorite, source_screen)
+- `collection_add` (content_id, collection_id)
+- `experiment_exposure` (experiment_id, variant)
+- `conversion_event` (conversion_type, screen_name)
+
+KPIs mapped to events:
+- Activation: first `content_open` after `screen_view` on home
+- Engagement: impressions → opens conversion
+- Retention: repeat `content_open` + favorites per user
+- Monetization intent: `conversion_event` rate
 
 ## Crash‑safe considerations
 - All screens handle loading/empty/error states explicitly.

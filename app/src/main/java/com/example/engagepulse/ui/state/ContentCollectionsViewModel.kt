@@ -45,8 +45,11 @@ class ContentCollectionsViewModel
                 val id = repository.createCollection(name)
                 repository.addToCollection(contentId, id)
                 analytics.track(
-                    AnalyticsEvents.COLLECTION_ITEM_ADDED,
-                    mapOf(AnalyticsParams.CONTENT_ID to contentId),
+                    AnalyticsEvents.COLLECTION_ADD,
+                    mapOf(
+                        AnalyticsParams.CONTENT_ID to contentId,
+                        AnalyticsParams.COLLECTION_ID to id,
+                    ),
                 )
                 onDone()
             }
@@ -60,8 +63,11 @@ class ContentCollectionsViewModel
             viewModelScope.launch {
                 repository.addToCollection(contentId, collectionId)
                 analytics.track(
-                    AnalyticsEvents.COLLECTION_ITEM_ADDED,
-                    mapOf(AnalyticsParams.CONTENT_ID to contentId),
+                    AnalyticsEvents.COLLECTION_ADD,
+                    mapOf(
+                        AnalyticsParams.CONTENT_ID to contentId,
+                        AnalyticsParams.COLLECTION_ID to collectionId,
+                    ),
                 )
                 onDone()
             }

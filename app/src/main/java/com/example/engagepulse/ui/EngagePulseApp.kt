@@ -22,13 +22,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.engagepulse.analytics.AnalyticsEvents
+import com.example.engagepulse.analytics.AnalyticsParams
+import com.example.engagepulse.di.AnalyticsEntryPoint
 import com.example.engagepulse.ui.navigation.EngagePulseDestinations
 import com.example.engagepulse.ui.navigation.EngagePulseNavGraph
 import com.example.engagepulse.ui.state.AppStartViewModel
+import dagger.hilt.android.EntryPointAccessors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,6 +44,11 @@ fun EngagePulseApp() {
     val currentRoute = backStackEntry?.destination?.route
     val startViewModel: AppStartViewModel = hiltViewModel()
     val onboarded by startViewModel.onboardingCompleted.collectAsState()
+    val context = LocalContext.current
+    val analytics =
+        remember {
+            EntryPointAccessors.fromApplication(context, AnalyticsEntryPoint::class.java).analyticsTracker()
+        }
     val isDetail = currentRoute?.startsWith("detail/") == true
     val isWebView = currentRoute?.startsWith("webview/") == true
     val isSearch = currentRoute?.startsWith("search/") == true
@@ -53,6 +64,28 @@ fun EngagePulseApp() {
                 popUpTo(EngagePulseDestinations.Home.route) { inclusive = true }
             }
         }
+    }
+
+    LaunchedEffect(currentRoute) {
+        val screenName =
+            when {
+                currentRoute == EngagePulseDestinations.Home.route -> "home"
+                currentRoute == EngagePulseDestinations.Favorites.route -> "favorites"
+                currentRoute == EngagePulseDestinations.History.route -> "history"
+                currentRoute == EngagePulseDestinations.Collections.route -> "collections"
+                currentRoute?.startsWith("collection/") == true -> "collection_detail"
+                currentRoute?.startsWith("detail/") == true -> "detail"
+                currentRoute?.startsWith("search/") == true -> "search"
+                currentRoute?.startsWith("webview/") == true -> "webview"
+                currentRoute == EngagePulseDestinations.Onboarding.route -> "onboarding"
+                currentRoute == EngagePulseDestinations.NotificationPrefs.route -> "notifications"
+                currentRoute == EngagePulseDestinations.Premium.route -> "premium"
+                else -> "unknown"
+            }
+        analytics.track(
+            eventName = AnalyticsEvents.SCREEN_VIEW,
+            params = mapOf(AnalyticsParams.SCREEN_NAME to screenName),
+        )
     }
 
     Scaffold(

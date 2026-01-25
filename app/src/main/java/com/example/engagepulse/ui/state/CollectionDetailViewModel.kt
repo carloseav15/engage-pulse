@@ -45,7 +45,10 @@ class CollectionDetailViewModel
                 repository.removeFromCollection(contentId, collectionId)
                 analytics.track(
                     AnalyticsEvents.COLLECTION_ITEM_REMOVED,
-                    mapOf(AnalyticsParams.CONTENT_ID to contentId),
+                    mapOf(
+                        AnalyticsParams.CONTENT_ID to contentId,
+                        AnalyticsParams.COLLECTION_ID to collectionId,
+                    ),
                 )
             }
         }

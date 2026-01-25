@@ -6,8 +6,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.engagepulse.analytics.AnalyticsPipeline
 import com.example.engagepulse.analytics.AnalyticsTracker
-import com.example.engagepulse.analytics.FirebaseAnalyticsTracker
 import com.example.engagepulse.data.experiment.ExperimentManager
 import com.example.engagepulse.data.experiment.RemoteConfigManager
 import com.example.engagepulse.data.experiment.RemoteConfigRepository
@@ -171,7 +171,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideAnalyticsTracker(tracker: FirebaseAnalyticsTracker): AnalyticsTracker = tracker
+    fun provideAnalyticsTracker(pipeline: AnalyticsPipeline): AnalyticsTracker = pipeline
 
     @Provides
     @Singleton

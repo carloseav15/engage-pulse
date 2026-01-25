@@ -33,11 +33,12 @@ class FavoritesViewModel
             viewModelScope.launch {
                 repository.toggleFavorite(id, isFavorite)
                 analytics.track(
-                    eventName = AnalyticsEvents.FAVORITE_TOGGLED,
+                    eventName = AnalyticsEvents.FAVORITE_TOGGLE,
                     params =
                         mapOf(
-                            AnalyticsParams.ID to id,
+                            AnalyticsParams.CONTENT_ID to id,
                             AnalyticsParams.IS_FAVORITE to isFavorite.toString(),
+                            AnalyticsParams.SOURCE_SCREEN to "favorites",
                         ),
                 )
             }

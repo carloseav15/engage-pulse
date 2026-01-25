@@ -103,11 +103,12 @@ class HomeViewModel
             viewModelScope.launch {
                 repository.toggleFavorite(id, isFavorite)
                 analytics.track(
-                    eventName = AnalyticsEvents.FAVORITE_TOGGLED,
+                    eventName = AnalyticsEvents.FAVORITE_TOGGLE,
                     params =
                         mapOf(
-                            AnalyticsParams.ID to id,
+                            AnalyticsParams.CONTENT_ID to id,
                             AnalyticsParams.IS_FAVORITE to isFavorite.toString(),
+                            AnalyticsParams.SOURCE_SCREEN to "home",
                         ),
                 )
             }
@@ -117,16 +118,21 @@ class HomeViewModel
             _section.value = sectionId
             analytics.track(
                 eventName = AnalyticsEvents.SECTION_SELECTED,
-                params = mapOf(AnalyticsParams.SECTION to (sectionId ?: "latest")),
+                params =
+                    mapOf(
+                        AnalyticsParams.SECTION to (sectionId ?: "latest"),
+                        AnalyticsParams.SCREEN_NAME to "home",
+                    ),
             )
         }
 
         fun trackFeedLoaded(count: Int) {
             analytics.track(
-                eventName = AnalyticsEvents.FEED_LOADED,
+                eventName = AnalyticsEvents.CONTENT_IMPRESSION,
                 params =
                     mapOf(
                         AnalyticsParams.COUNT to count.toString(),
+                        AnalyticsParams.SCREEN_NAME to "home",
                         AnalyticsParams.SECTION to (section.value ?: "latest"),
                     ),
             )
@@ -137,6 +143,13 @@ class HomeViewModel
         }
 
         fun trackPremiumUpsellClicked() {
-            analytics.track(eventName = AnalyticsEvents.PREMIUM_UPSELL_CLICKED)
+            analytics.track(
+                eventName = AnalyticsEvents.CONVERSION_EVENT,
+                params =
+                    mapOf(
+                        AnalyticsParams.CONVERSION_TYPE to "premium_cta",
+                        AnalyticsParams.SCREEN_NAME to "home",
+                    ),
+            )
         }
     }

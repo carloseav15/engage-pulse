@@ -67,14 +67,18 @@ class DetailViewModel
                         val readAt = System.currentTimeMillis()
                         repository.markRead(item.id, readAt)
                         analytics.track(
-                            eventName = AnalyticsEvents.CONTENT_OPENED,
-                            params = mapOf(AnalyticsParams.ID to item.id),
+                            eventName = AnalyticsEvents.CONTENT_OPEN,
+                            params =
+                                mapOf(
+                                    AnalyticsParams.CONTENT_ID to item.id,
+                                    AnalyticsParams.SOURCE_SCREEN to "detail",
+                                ),
                         )
                         analytics.track(
                             eventName = AnalyticsEvents.CONTENT_READ,
                             params =
                                 mapOf(
-                                    AnalyticsParams.ID to item.id,
+                                    AnalyticsParams.CONTENT_ID to item.id,
                                     AnalyticsParams.SECTION to item.section,
                                 ),
                         )
@@ -93,11 +97,12 @@ class DetailViewModel
             viewModelScope.launch {
                 repository.toggleFavorite(current.id, next.isFavorite)
                 analytics.track(
-                    eventName = AnalyticsEvents.FAVORITE_TOGGLED,
+                    eventName = AnalyticsEvents.FAVORITE_TOGGLE,
                     params =
                         mapOf(
-                            AnalyticsParams.ID to current.id,
+                            AnalyticsParams.CONTENT_ID to current.id,
                             AnalyticsParams.IS_FAVORITE to next.isFavorite.toString(),
+                            AnalyticsParams.SOURCE_SCREEN to "detail",
                         ),
                 )
                 _uiState.value = DetailUiState.Content(next)
@@ -107,7 +112,11 @@ class DetailViewModel
         fun trackShareClicked(id: String) {
             analytics.track(
                 eventName = AnalyticsEvents.SHARE_CLICKED,
-                params = mapOf(AnalyticsParams.ID to id),
+                params =
+                    mapOf(
+                        AnalyticsParams.CONTENT_ID to id,
+                        AnalyticsParams.SOURCE_SCREEN to "detail",
+                    ),
             )
         }
 

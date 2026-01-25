@@ -78,7 +78,7 @@ class ExperimentManager(
         }
         if (shouldLog) {
             analytics.track(
-                eventName = AnalyticsEvents.EXPERIMENT_EXPOSED,
+                eventName = AnalyticsEvents.EXPERIMENT_EXPOSURE,
                 params =
                     mapOf(
                         AnalyticsParams.EXPERIMENT_ID to homeFavoriteExperimentId,
