@@ -58,6 +58,14 @@ Build a modern Android app that demonstrates offline-first content feeds, experi
 - Lint: `./gradlew lintDebug`
 - Static checks: `./gradlew ktlintCheck`
 
+## Release Checklist
+- Run build and test commands (`./gradlew assembleDebug`, `./gradlew test`, `./gradlew lintDebug`, `./gradlew ktlintCheck`).
+- Verify CI status checks are green for the main branch.
+- Confirm secrets are not tracked (no `app/google-services.json`, `local.properties`, `.env`, keystores, or service accounts in git).
+- Verify templates are in place (`app/google-services.json.template`).
+- Verify docs links and the `docs/` index are accurate.
+- Verify Firebase setup instructions are correct and complete.
+
 ## Docs reference
 - Start here: `docs/00-overview.md`
 - Architecture: `docs/01-architecture.md`
