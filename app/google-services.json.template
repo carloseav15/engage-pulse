@@ -1,6 +1,6 @@
 {
   "project_info": {
-    "project_number": "000000000000",
+    "project_number": "YOUR_PROJECT_NUMBER",
     "project_id": "your-project-id",
     "storage_bucket": "your-project-id.appspot.com"
   },
@@ -12,17 +12,11 @@
           "package_name": "com.example.engagepulse"
         }
       },
-      "oauth_client": [],
       "api_key": [
         {
           "current_key": "YOUR_API_KEY"
         }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
+      ]
     }
   ],
   "configuration_version": "1"
