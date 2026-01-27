@@ -36,7 +36,7 @@ class ContentDaoTest {
     }
 
     @Test
-    fun `paging source orders by publishedAt desc`() =
+    fun pagingSourceOrdersByPublishedAtDesc() =
         runBlocking {
             val dao = database.contentDao()
             val items =
@@ -70,7 +70,7 @@ class ContentDaoTest {
         }
 
     @Test
-    fun `clearing one stream does not clear another stream`() =
+    fun clearingOneStreamDoesNotClearAnotherStream() =
         runBlocking {
             val dao = database.contentDao()
             val latestKey = StreamKeys.DEFAULT_LATEST_STREAM_KEY

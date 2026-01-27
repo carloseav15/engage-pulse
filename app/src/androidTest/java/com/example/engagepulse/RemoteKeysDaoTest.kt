@@ -34,7 +34,7 @@ class RemoteKeysDaoTest {
     }
 
     @Test
-    fun `remote keys are isolated by stream key`() =
+    fun remoteKeysAreIsolatedByStreamKey() =
         runBlocking {
             val keysDao = database.remoteKeysDao()
             val keyA =
@@ -62,7 +62,7 @@ class RemoteKeysDaoTest {
         }
 
     @Test
-    fun `clearRemoteKeys clears only the requested stream`() =
+    fun clearRemoteKeysClearsOnlyRequestedStream() =
         runBlocking {
             val keysDao = database.remoteKeysDao()
             keysDao.insertAll(

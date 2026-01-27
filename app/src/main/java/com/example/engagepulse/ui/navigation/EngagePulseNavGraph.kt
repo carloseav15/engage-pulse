@@ -4,9 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
@@ -23,6 +25,7 @@ import com.example.engagepulse.ui.screens.OnboardingScreen
 import com.example.engagepulse.ui.screens.PremiumScreen
 import com.example.engagepulse.ui.screens.RemoteConfigInspectorScreen
 import com.example.engagepulse.ui.screens.SearchScreen
+import com.example.engagepulse.ui.screens.SettingsScreen
 import com.example.engagepulse.ui.screens.WebViewScreen
 import com.example.engagepulse.ui.state.PremiumViewModel
 
@@ -34,7 +37,7 @@ fun EngagePulseNavGraph(
     NavHost(
         navController = navController,
         startDestination = EngagePulseDestinations.Home.route,
-        modifier = modifier,
+        modifier = modifier.testTag("nav_host"),
     ) {
         composable(EngagePulseDestinations.Onboarding.route) {
             OnboardingScreen(
@@ -51,10 +54,11 @@ fun EngagePulseNavGraph(
                     navController.navigate(EngagePulseDestinations.detailRoute(itemId))
                 },
                 onOpenFavorites = {
-                    navController.navigate(EngagePulseDestinations.Favorites.route)
-                },
-                onOpenHistory = {
-                    navController.navigate(EngagePulseDestinations.History.route)
+                    navController.navigate(EngagePulseDestinations.Favorites.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
                 },
                 onOpenSearch = { query ->
                     navController.navigate(EngagePulseDestinations.searchRoute(query))
@@ -67,11 +71,6 @@ fun EngagePulseNavGraph(
                 },
                 onOpenPremium = {
                     navController.navigate(EngagePulseDestinations.Premium.route)
-                },
-                onOpenRemoteConfigInspector = {
-                    if (BuildConfig.DEBUG) {
-                        navController.navigate(EngagePulseDestinations.RemoteConfigInspector.route)
-                    }
                 },
             )
         }
@@ -156,6 +155,15 @@ fun EngagePulseNavGraph(
             HistoryScreen(
                 onOpenDetail = { itemId ->
                     navController.navigate(EngagePulseDestinations.detailRoute(itemId))
+                },
+            )
+        }
+        composable(EngagePulseDestinations.Settings.route) {
+            SettingsScreen(
+                onOpenNotifications = {
+                    navController.navigate(EngagePulseDestinations.NotificationPrefs.route) {
+                        launchSingleTop = true
+                    }
                 },
             )
         }

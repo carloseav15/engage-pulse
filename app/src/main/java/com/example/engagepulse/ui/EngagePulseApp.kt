@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.rounded.LibraryBooks
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -22,12 +23,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.example.engagepulse.analytics.AnalyticsEvents
 import com.example.engagepulse.analytics.AnalyticsParams
 import com.example.engagepulse.di.AnalyticsEntryPoint
@@ -44,6 +49,8 @@ fun EngagePulseApp() {
     val currentRoute = backStackEntry?.destination?.route
     val startViewModel: AppStartViewModel = hiltViewModel()
     val onboarded by startViewModel.onboardingCompleted.collectAsState()
+    val onboardingReady by startViewModel.onboardingReady.collectAsState()
+    val notificationsPrefsSeen by startViewModel.notificationsPrefsSeen.collectAsState()
     val context = LocalContext.current
     val analytics =
         remember {
@@ -58,11 +65,41 @@ fun EngagePulseApp() {
     val isPremium = currentRoute == EngagePulseDestinations.Premium.route
     val isOnboarding = currentRoute == EngagePulseDestinations.Onboarding.route
     val isRemoteConfigInspector = currentRoute == EngagePulseDestinations.RemoteConfigInspector.route
+    var didRouteAwayFromPrefs by remember { mutableStateOf(false) }
+    var initialRoute by remember { mutableStateOf<String?>(null) }
+    var hasLeftInitialRoute by remember { mutableStateOf(false) }
 
-    LaunchedEffect(onboarded) {
-        if (!onboarded && !isOnboarding) {
+    LaunchedEffect(onboarded, onboardingReady, isOnboarding) {
+        // Avoid a false-negative race before DataStore emits the persisted value.
+        if (onboardingReady && !onboarded && !isOnboarding) {
             navController.navigate(EngagePulseDestinations.Onboarding.route) {
                 popUpTo(EngagePulseDestinations.Home.route) { inclusive = true }
+            }
+        }
+    }
+
+    LaunchedEffect(currentRoute) {
+        if (initialRoute == null && currentRoute != null) {
+            initialRoute = currentRoute
+        } else if (initialRoute != null && currentRoute != null && currentRoute != initialRoute) {
+            hasLeftInitialRoute = true
+        }
+    }
+
+    LaunchedEffect(currentRoute, initialRoute, hasLeftInitialRoute, notificationsPrefsSeen, onboarded) {
+        // Guard only the initial restored notification prefs route, not explicit later navigation.
+        if (
+            !didRouteAwayFromPrefs &&
+            !hasLeftInitialRoute &&
+            initialRoute == EngagePulseDestinations.NotificationPrefs.route &&
+            currentRoute == EngagePulseDestinations.NotificationPrefs.route &&
+            (notificationsPrefsSeen || onboarded)
+        ) {
+            didRouteAwayFromPrefs = true
+            hasLeftInitialRoute = true
+            navController.navigate(EngagePulseDestinations.Home.route) {
+                popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
+                launchSingleTop = true
             }
         }
     }
@@ -73,6 +110,7 @@ fun EngagePulseApp() {
                 currentRoute == EngagePulseDestinations.Home.route -> "home"
                 currentRoute == EngagePulseDestinations.Favorites.route -> "favorites"
                 currentRoute == EngagePulseDestinations.History.route -> "history"
+                currentRoute == EngagePulseDestinations.Settings.route -> "settings"
                 currentRoute == EngagePulseDestinations.Collections.route -> "collections"
                 currentRoute?.startsWith("collection/") == true -> "collection_detail"
                 currentRoute?.startsWith("detail/") == true -> "detail"
@@ -124,6 +162,7 @@ fun EngagePulseApp() {
                                 currentRoute == EngagePulseDestinations.Home.route -> "Daily brief"
                                 currentRoute == EngagePulseDestinations.Favorites.route -> "Saved for later"
                                 currentRoute == EngagePulseDestinations.History.route -> "Recently read"
+                                currentRoute == EngagePulseDestinations.Settings.route -> "Preferences"
                                 currentRoute == EngagePulseDestinations.Onboarding.route -> "Personalize your feed"
                                 currentRoute == EngagePulseDestinations.Collections.route -> "Curated sets"
                                 currentRoute?.startsWith("collection/") == true -> "Saved collection"
@@ -153,6 +192,7 @@ fun EngagePulseApp() {
                 !isRemoteConfigInspector
             ) {
                 NavigationBar(
+                    modifier = Modifier.testTag("bottom_nav"),
                     containerColor = MaterialTheme.colorScheme.surface,
                 ) {
                     EngagePulseDestinations.mainDestinations.forEach { destination ->
@@ -161,13 +201,16 @@ fun EngagePulseApp() {
                                 EngagePulseDestinations.Home.route -> Icons.Rounded.Home
                                 EngagePulseDestinations.Favorites.route -> Icons.Rounded.Bookmark
                                 EngagePulseDestinations.History.route -> Icons.Rounded.History
+                                EngagePulseDestinations.Settings.route -> Icons.Rounded.Settings
                                 else -> Icons.AutoMirrored.Rounded.LibraryBooks
                             }
                         NavigationBarItem(
                             selected = currentRoute == destination.route,
                             onClick = {
                                 navController.navigate(destination.route) {
-                                    popUpTo(EngagePulseDestinations.Home.route) { saveState = true }
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
                                     launchSingleTop = true
                                     restoreState = true
                                 }

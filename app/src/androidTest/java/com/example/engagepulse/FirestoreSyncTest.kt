@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.engagepulse.data.local.ContentDatabase
 import com.example.engagepulse.data.sync.CloudSyncManager
 import com.example.engagepulse.data.sync.UserSessionManager
+import com.example.engagepulse.observability.CrashReporter
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -43,7 +44,7 @@ class FirestoreSyncTest {
     }
 
     @Test
-    fun `syncDown pulls collections and favorites from emulator`() =
+    fun syncDownPullsCollectionsAndFavoritesFromEmulator() =
         runBlocking {
             val auth = FirebaseAuth.getInstance()
             val firestore = FirebaseFirestore.getInstance()
@@ -79,7 +80,13 @@ class FirestoreSyncTest {
                 .await()
 
             val authManager = UserSessionManager(auth)
-            val syncManager = CloudSyncManager(authManager, firestore, database)
+            val syncManager =
+                CloudSyncManager(
+                    authManager = authManager,
+                    firestore = firestore,
+                    database = database,
+                    crashReporter = FakeCrashReporter(),
+                )
             syncManager.syncDown()
 
             val collection = database.collectionDao().getCollection("col1")
@@ -90,4 +97,15 @@ class FirestoreSyncTest {
             assertEquals(1, itemCount)
             assertEquals(listOf("content1"), favoriteIds)
         }
+}
+
+private class FakeCrashReporter : CrashReporter {
+    override fun setEnabled(enabled: Boolean) = Unit
+
+    override fun log(message: String) = Unit
+
+    override fun recordException(
+        throwable: Throwable,
+        context: Map<String, String>,
+    ) = Unit
 }

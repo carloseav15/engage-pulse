@@ -19,7 +19,7 @@ class FeedCardTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun `shows saved and read chips when item is marked`() {
+    fun showsSavedAndReadChipsWhenItemIsMarked() {
         val item =
             ContentItem(
                 id = "id1",
@@ -52,7 +52,7 @@ class FeedCardTest {
     }
 
     @Test
-    fun `variant B uses like label`() {
+    fun variantBUsesLikeLabel() {
         val item =
             ContentItem(
                 id = "id2",
