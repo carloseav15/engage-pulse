@@ -23,6 +23,7 @@ import com.example.engagepulse.data.preferences.OnboardingManager
 import com.example.engagepulse.data.preferences.ReadingPreferencesManager
 import com.example.engagepulse.data.remote.GuardianApi
 import com.example.engagepulse.data.repository.CachedContentRepository
+import com.example.engagepulse.data.repository.StreamKeys
 import com.example.engagepulse.data.retention.ReadingStreakManager
 import com.example.engagepulse.data.retention.RecentContentManager
 import com.example.engagepulse.data.sync.CloudSyncManager
@@ -115,6 +116,7 @@ object AppModule {
                 MIGRATION_8_9,
                 MIGRATION_9_10,
                 MIGRATION_10_11,
+                MIGRATION_11_12,
             )
             .build()
     }
@@ -369,6 +371,31 @@ private val MIGRATION_10_11 =
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
                 "ALTER TABLE content_items ADD COLUMN lastUpdatedAt INTEGER NOT NULL DEFAULT 0",
+            )
+        }
+    }
+
+private val MIGRATION_11_12 =
+    object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS stream_content (
+                    contentId TEXT NOT NULL,
+                    streamKey TEXT NOT NULL,
+                    PRIMARY KEY(contentId, streamKey)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_stream_content_streamKey ON stream_content(streamKey)",
+            )
+            db.execSQL(
+                """
+                INSERT OR IGNORE INTO stream_content (contentId, streamKey)
+                SELECT id, '${StreamKeys.DEFAULT_LATEST_STREAM_KEY}'
+                FROM content_items
+                """.trimIndent(),
             )
         }
     }

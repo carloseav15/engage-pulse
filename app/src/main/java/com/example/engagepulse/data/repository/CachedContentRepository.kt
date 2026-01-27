@@ -47,7 +47,7 @@ class CachedContentRepository(
                     enablePlaceholders = false,
                 ),
             remoteMediator = ContentRemoteMediator(database, api, section, query, streamKey, crashReporter),
-            pagingSourceFactory = { dao.pagingSource() },
+            pagingSourceFactory = { dao.pagingSource(streamKey) },
         ).flow.map { pagingData ->
             pagingData.map { entity -> entity.toDomain() }
         }
@@ -187,7 +187,18 @@ class CachedContentRepository(
                     null
                 }
             }
+        val latestStreamKey = buildStreamKey(section = null, query = null)
         dao.upsertAll(entities)
+        if (entities.isNotEmpty()) {
+            dao.insertStreamRefs(
+                entities.map { entity ->
+                    com.example.engagepulse.data.local.StreamContentCrossRef(
+                        contentId = entity.id,
+                        streamKey = latestStreamKey,
+                    )
+                },
+            )
+        }
         dao.updateLastUpdatedAt(
             ids = entities.map { it.id },
             timestamp = System.currentTimeMillis(),
@@ -375,6 +386,11 @@ class CachedContentRepository(
     ): String {
         val normalizedSection = section?.trim()?.lowercase() ?: "latest"
         val normalizedQuery = query?.trim()?.lowercase().orEmpty()
-        return "feed|section=$normalizedSection|query=$normalizedQuery"
+        val computed = "feed|section=$normalizedSection|query=$normalizedQuery"
+        return if (normalizedSection == "latest" && normalizedQuery.isEmpty()) {
+            StreamKeys.DEFAULT_LATEST_STREAM_KEY
+        } else {
+            computed
+        }
     }
 }

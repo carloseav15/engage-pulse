@@ -8,8 +8,16 @@ import androidx.room.Query
 
 @Dao
 interface ContentDao {
-    @Query("SELECT * FROM content_items ORDER BY publishedAt DESC")
-    fun pagingSource(): PagingSource<Int, ContentEntity>
+    @Query(
+        """
+        SELECT content_items.* FROM content_items
+        INNER JOIN stream_content
+        ON content_items.id = stream_content.contentId
+        WHERE stream_content.streamKey = :streamKey
+        ORDER BY content_items.publishedAt DESC
+        """,
+    )
+    fun pagingSource(streamKey: String): PagingSource<Int, ContentEntity>
 
     @Query(
         """
@@ -84,6 +92,12 @@ interface ContentDao {
 
     @Query("SELECT MAX(lastUpdatedAt) FROM content_items")
     suspend fun latestUpdatedAt(): Long?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertStreamRefs(refs: List<StreamContentCrossRef>)
+
+    @Query("DELETE FROM stream_content WHERE streamKey = :streamKey")
+    suspend fun clearStreamRefs(streamKey: String)
 
     @Query("DELETE FROM content_items")
     suspend fun clearAll()

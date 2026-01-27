@@ -9,6 +9,7 @@ import com.example.engagepulse.BuildConfig
 import com.example.engagepulse.data.local.ContentDatabase
 import com.example.engagepulse.data.local.ContentEntity
 import com.example.engagepulse.data.local.RemoteKeys
+import com.example.engagepulse.data.local.StreamContentCrossRef
 import com.example.engagepulse.data.remote.GuardianApi
 import com.example.engagepulse.data.remote.toEntity
 import com.example.engagepulse.observability.AppLogger
@@ -79,7 +80,7 @@ class ContentRemoteMediator(
             database.withTransaction {
                 if (loadType == LoadType.REFRESH) {
                     database.remoteKeysDao().clearRemoteKeys(streamKey)
-                    database.contentDao().clearAll()
+                    database.contentDao().clearStreamRefs(streamKey)
                 }
                 val entities =
                     results.mapNotNull { post ->
@@ -114,9 +115,19 @@ class ContentRemoteMediator(
                             nextKey = if (endOfPaginationReached) null else page + 1,
                         )
                     }
+                val streamRefs =
+                    entities.map { entity ->
+                        StreamContentCrossRef(
+                            contentId = entity.id,
+                            streamKey = streamKey,
+                        )
+                    }
 
                 database.remoteKeysDao().insertAll(keys)
                 database.contentDao().upsertAll(entities)
+                if (streamRefs.isNotEmpty()) {
+                    database.contentDao().insertStreamRefs(streamRefs)
+                }
             }
 
             MediatorResult.Success(endOfPaginationReached = endOfPaginationReached)

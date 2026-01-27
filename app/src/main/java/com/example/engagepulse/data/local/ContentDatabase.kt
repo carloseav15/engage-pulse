@@ -11,8 +11,9 @@ import androidx.room.RoomDatabase
         TopicWeight::class,
         CollectionEntity::class,
         ContentCollectionCrossRef::class,
+        StreamContentCrossRef::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = false,
 )
 abstract class ContentDatabase : RoomDatabase() {

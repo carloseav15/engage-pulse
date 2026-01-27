@@ -6,6 +6,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.engagepulse.data.local.ContentDatabase
 import com.example.engagepulse.data.local.ContentEntity
+import com.example.engagepulse.data.local.StreamContentCrossRef
+import com.example.engagepulse.data.repository.StreamKeys
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -44,8 +46,16 @@ class ContentDaoTest {
                     buildEntity(id = "old", publishedAt = "2026-01-01T00:00:00Z"),
                 )
             dao.upsertAll(items)
+            dao.insertStreamRefs(
+                items.map { item ->
+                    StreamContentCrossRef(
+                        contentId = item.id,
+                        streamKey = StreamKeys.DEFAULT_LATEST_STREAM_KEY,
+                    )
+                },
+            )
 
-            val pagingSource = dao.pagingSource()
+            val pagingSource = dao.pagingSource(StreamKeys.DEFAULT_LATEST_STREAM_KEY)
             val result =
                 pagingSource.load(
                     PagingSource.LoadParams.Refresh(
@@ -57,6 +67,43 @@ class ContentDaoTest {
 
             val page = result as PagingSource.LoadResult.Page
             assertEquals(listOf("new", "mid", "old"), page.data.map { it.id })
+        }
+
+    @Test
+    fun `clearing one stream does not clear another stream`() =
+        runBlocking {
+            val dao = database.contentDao()
+            val latestKey = StreamKeys.DEFAULT_LATEST_STREAM_KEY
+            val techKey = "feed|section=technology|query="
+            val latestItems =
+                listOf(
+                    buildEntity(id = "latest-1", publishedAt = "2026-01-03T00:00:00Z"),
+                    buildEntity(id = "latest-2", publishedAt = "2026-01-02T00:00:00Z"),
+                )
+            val techItems =
+                listOf(
+                    buildEntity(id = "tech-1", publishedAt = "2026-01-04T00:00:00Z"),
+                )
+
+            dao.upsertAll(latestItems + techItems)
+            dao.insertStreamRefs(
+                latestItems.map { item -> StreamContentCrossRef(item.id, latestKey) } +
+                    techItems.map { item -> StreamContentCrossRef(item.id, techKey) },
+            )
+
+            dao.clearStreamRefs(latestKey)
+
+            val techPagingSource = dao.pagingSource(techKey)
+            val techResult =
+                techPagingSource.load(
+                    PagingSource.LoadParams.Refresh(
+                        key = null,
+                        loadSize = 5,
+                        placeholdersEnabled = false,
+                    ),
+                ) as PagingSource.LoadResult.Page
+
+            assertEquals(listOf("tech-1"), techResult.data.map { it.id })
         }
 
     private fun buildEntity(
