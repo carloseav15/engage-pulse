@@ -13,7 +13,7 @@ import androidx.room.RoomDatabase
         ContentCollectionCrossRef::class,
         StreamContentCrossRef::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = false,
 )
 abstract class ContentDatabase : RoomDatabase() {

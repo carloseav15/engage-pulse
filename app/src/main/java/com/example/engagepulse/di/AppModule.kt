@@ -117,6 +117,7 @@ object AppModule {
                 MIGRATION_9_10,
                 MIGRATION_10_11,
                 MIGRATION_11_12,
+                MIGRATION_12_13,
             )
             .build()
     }
@@ -396,6 +397,16 @@ private val MIGRATION_11_12 =
                 SELECT id, '${StreamKeys.DEFAULT_LATEST_STREAM_KEY}'
                 FROM content_items
                 """.trimIndent(),
+            )
+        }
+    }
+
+private val MIGRATION_12_13 =
+    object : Migration(12, 13) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // Room expects no indices on stream_content because the entity does not declare any.
+            db.execSQL(
+                "DROP INDEX IF EXISTS index_stream_content_streamKey",
             )
         }
     }
