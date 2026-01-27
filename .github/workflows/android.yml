@@ -18,8 +18,14 @@ jobs:
           java-version: "17"
           cache: "gradle"
       - uses: android-actions/setup-android@v3
-      - name: Run quality gates
-        run: ./gradlew clean assembleDebug test lintDebug ktlintCheck
+      - name: ktlintCheck
+        run: ./gradlew ktlintCheck
+      - name: lintDebug
+        run: ./gradlew lintDebug
+      - name: test
+        run: ./gradlew test
+      - name: assembleDebug
+        run: ./gradlew assembleDebug
 
   android-test:
     if: github.event_name == 'workflow_dispatch'
