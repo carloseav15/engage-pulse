@@ -18,9 +18,10 @@ fun EpReadingProgress(
 ) {
     LinearProgressIndicator(
         progress = { progress },
-        modifier = modifier
-            .fillMaxWidth()
-            .height(2.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(2.dp),
         color = color,
         trackColor = trackColor,
     )

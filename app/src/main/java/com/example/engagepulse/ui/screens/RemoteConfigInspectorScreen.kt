@@ -16,9 +16,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,76 +44,77 @@ fun RemoteConfigInspectorScreen(onBack: () -> Unit) {
     var lastFetchStatus by remember { mutableStateOf(remoteConfig.info.lastFetchStatus) }
     var lastFetchError by remember { mutableStateOf<String?>(null) }
 
-    val entries = remember {
-        listOf(
-            RemoteConfigEntry(
-                key = RemoteConfigManager.KEY_EXPERIMENTS_ENABLED,
-                type = "Boolean",
-                defaultValue = "true",
-                readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_EXPERIMENTS_ENABLED).toString() },
-            ),
-            RemoteConfigEntry(
-                key = RemoteConfigManager.KEY_EXPERIMENTS_KILL_SWITCH,
-                type = "Boolean",
-                defaultValue = "false",
-                readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_EXPERIMENTS_KILL_SWITCH).toString() },
-            ),
-            RemoteConfigEntry(
-                key = RemoteConfigManager.KEY_HOME_VARIANT,
-                type = "String",
-                defaultValue = "",
-                readValue = { rc -> rc.getString(RemoteConfigManager.KEY_HOME_VARIANT) },
-            ),
-            RemoteConfigEntry(
-                key = RemoteConfigManager.KEY_HOME_ROLLOUT_PERCENT,
-                type = "Number",
-                defaultValue = "100",
-                readValue = { rc -> rc.getLong(RemoteConfigManager.KEY_HOME_ROLLOUT_PERCENT).toString() },
-            ),
-            RemoteConfigEntry(
-                key = RemoteConfigManager.KEY_HOME_LOCALE_ALLOWLIST,
-                type = "String",
-                defaultValue = "",
-                readValue = { rc -> rc.getString(RemoteConfigManager.KEY_HOME_LOCALE_ALLOWLIST) },
-            ),
-            RemoteConfigEntry(
-                key = RemoteConfigManager.KEY_SHOW_SPONSORED,
-                type = "Boolean",
-                defaultValue = "false",
-                readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_SHOW_SPONSORED).toString() },
-            ),
-            RemoteConfigEntry(
-                key = RemoteConfigManager.KEY_SHOW_CONTINUE,
-                type = "Boolean",
-                defaultValue = "true",
-                readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_SHOW_CONTINUE).toString() },
-            ),
-            RemoteConfigEntry(
-                key = RemoteConfigManager.KEY_ENABLE_SEARCH,
-                type = "Boolean",
-                defaultValue = "true",
-                readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_ENABLE_SEARCH).toString() },
-            ),
-            RemoteConfigEntry(
-                key = RemoteConfigManager.KEY_FEED_DENSITY,
-                type = "String",
-                defaultValue = "standard",
-                readValue = { rc -> rc.getString(RemoteConfigManager.KEY_FEED_DENSITY) },
-            ),
-            RemoteConfigEntry(
-                key = RemoteConfigManager.KEY_OFFLINE_BANNER,
-                type = "Boolean",
-                defaultValue = "true",
-                readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_OFFLINE_BANNER).toString() },
-            ),
-            RemoteConfigEntry(
-                key = RemoteConfigManager.KEY_PREMIUM_UPSELL,
-                type = "Boolean",
-                defaultValue = "false",
-                readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_PREMIUM_UPSELL).toString() },
-            ),
-        )
-    }
+    val entries =
+        remember {
+            listOf(
+                RemoteConfigEntry(
+                    key = RemoteConfigManager.KEY_EXPERIMENTS_ENABLED,
+                    type = "Boolean",
+                    defaultValue = "true",
+                    readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_EXPERIMENTS_ENABLED).toString() },
+                ),
+                RemoteConfigEntry(
+                    key = RemoteConfigManager.KEY_EXPERIMENTS_KILL_SWITCH,
+                    type = "Boolean",
+                    defaultValue = "false",
+                    readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_EXPERIMENTS_KILL_SWITCH).toString() },
+                ),
+                RemoteConfigEntry(
+                    key = RemoteConfigManager.KEY_HOME_VARIANT,
+                    type = "String",
+                    defaultValue = "",
+                    readValue = { rc -> rc.getString(RemoteConfigManager.KEY_HOME_VARIANT) },
+                ),
+                RemoteConfigEntry(
+                    key = RemoteConfigManager.KEY_HOME_ROLLOUT_PERCENT,
+                    type = "Number",
+                    defaultValue = "100",
+                    readValue = { rc -> rc.getLong(RemoteConfigManager.KEY_HOME_ROLLOUT_PERCENT).toString() },
+                ),
+                RemoteConfigEntry(
+                    key = RemoteConfigManager.KEY_HOME_LOCALE_ALLOWLIST,
+                    type = "String",
+                    defaultValue = "",
+                    readValue = { rc -> rc.getString(RemoteConfigManager.KEY_HOME_LOCALE_ALLOWLIST) },
+                ),
+                RemoteConfigEntry(
+                    key = RemoteConfigManager.KEY_SHOW_SPONSORED,
+                    type = "Boolean",
+                    defaultValue = "false",
+                    readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_SHOW_SPONSORED).toString() },
+                ),
+                RemoteConfigEntry(
+                    key = RemoteConfigManager.KEY_SHOW_CONTINUE,
+                    type = "Boolean",
+                    defaultValue = "true",
+                    readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_SHOW_CONTINUE).toString() },
+                ),
+                RemoteConfigEntry(
+                    key = RemoteConfigManager.KEY_ENABLE_SEARCH,
+                    type = "Boolean",
+                    defaultValue = "true",
+                    readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_ENABLE_SEARCH).toString() },
+                ),
+                RemoteConfigEntry(
+                    key = RemoteConfigManager.KEY_FEED_DENSITY,
+                    type = "String",
+                    defaultValue = "standard",
+                    readValue = { rc -> rc.getString(RemoteConfigManager.KEY_FEED_DENSITY) },
+                ),
+                RemoteConfigEntry(
+                    key = RemoteConfigManager.KEY_OFFLINE_BANNER,
+                    type = "Boolean",
+                    defaultValue = "true",
+                    readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_OFFLINE_BANNER).toString() },
+                ),
+                RemoteConfigEntry(
+                    key = RemoteConfigManager.KEY_PREMIUM_UPSELL,
+                    type = "Boolean",
+                    defaultValue = "false",
+                    readValue = { rc -> rc.getBoolean(RemoteConfigManager.KEY_PREMIUM_UPSELL).toString() },
+                ),
+            )
+        }
 
     fun refreshInfo() {
         val info = remoteConfig.info

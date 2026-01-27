@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +32,10 @@ import androidx.paging.compose.itemKey
 import com.example.engagepulse.data.retention.RecentContent
 import com.example.engagepulse.observability.StartupTimer
 import com.example.engagepulse.ui.components.FeedSkeletonCard
+import com.example.engagepulse.ui.state.ConnectivityObserver
+import com.example.engagepulse.ui.state.HomeUiState
+import com.example.engagepulse.ui.state.HomeViewModel
+import com.example.engagepulse.ui.system.components.EmptyStateModel
 import com.example.engagepulse.ui.system.components.EpEmptyState
 import com.example.engagepulse.ui.system.components.EpErrorState
 import com.example.engagepulse.ui.system.components.EpOfflineBanner
@@ -42,15 +44,11 @@ import com.example.engagepulse.ui.system.components.EpSectionHeader
 import com.example.engagepulse.ui.system.components.EpSponsoredCard
 import com.example.engagepulse.ui.system.components.EpStoryRowCompact
 import com.example.engagepulse.ui.system.components.EpStoryRowRich
-import com.example.engagepulse.ui.system.components.EmptyStateModel
 import com.example.engagepulse.ui.system.components.ErrorStateModel
 import com.example.engagepulse.ui.system.components.HeroModel
 import com.example.engagepulse.ui.system.components.StoryModel
 import com.example.engagepulse.ui.system.foundations.SpacingTokens
 import com.example.engagepulse.ui.system.layouts.HomeLayout
-import com.example.engagepulse.ui.state.ConnectivityObserver
-import com.example.engagepulse.ui.state.HomeUiState
-import com.example.engagepulse.ui.state.HomeViewModel
 
 @Composable
 fun HomeScreen(

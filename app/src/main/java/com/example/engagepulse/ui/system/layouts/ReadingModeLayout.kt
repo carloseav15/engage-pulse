@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -19,10 +18,11 @@ fun ReadingModeLayout(
     content: @Composable () -> Unit,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(24.dp)
-            .padding(bottom = 24.dp)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+                .padding(bottom = 24.dp),
     ) {
         EpText(text = title, style = TypeTokens.titleLarge)
         Spacer(modifier = Modifier.height(24.dp))

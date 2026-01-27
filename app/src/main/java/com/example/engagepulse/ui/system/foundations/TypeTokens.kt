@@ -34,7 +34,10 @@ object TypeTokens {
         @Composable get() = ensureMinLabel(MaterialTheme.typography.labelMedium)
 
     @Composable
-    private fun ensureMinLabel(style: TextStyle, min: TextUnit = 12.sp): TextStyle {
+    private fun ensureMinLabel(
+        style: TextStyle,
+        min: TextUnit = 12.sp,
+    ): TextStyle {
         return if (style.fontSize < min) style.copy(fontSize = min) else style
     }
 }

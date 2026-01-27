@@ -34,7 +34,7 @@ fun EpReadingSettingsSheet(
                 EpThemeSelector(
                     selectedTheme = readingPreferences.theme,
                     onThemeSelected = onThemeChange,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
@@ -44,7 +44,7 @@ fun EpReadingSettingsSheet(
                 EpFontSelector(
                     selectedFont = readingPreferences.font,
                     onFontSelected = onFontChange,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 

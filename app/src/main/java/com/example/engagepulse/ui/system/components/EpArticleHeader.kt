@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,9 +39,10 @@ fun EpArticleHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (section != null) {
+                // Display-only pill; click is handled at a higher level if needed.
                 EpActionPill(
                     label = section.replace('_', ' '),
-                    onClick = {}, // Action handled elsewhere or pure display
+                    onClick = {},
                 )
             }
             EpText(

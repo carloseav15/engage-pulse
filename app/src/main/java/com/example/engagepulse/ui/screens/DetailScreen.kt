@@ -79,7 +79,7 @@ fun DetailScreen(
                 viewModel::setImmersiveMode,
                 viewModel::setContentPadding,
                 collectionsViewModel,
-                onBack
+                onBack,
             )
     }
 }
@@ -102,22 +102,24 @@ private fun DetailContent(
     onImmersiveChange: (Boolean) -> Unit,
     onContentPaddingChange: (Float) -> Unit,
     collectionsViewModel: ContentCollectionsViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     var showReadingSettings by remember { mutableStateOf(false) }
-    
+
     // Theme Colors
-    val surfaceColor = when (readingPreferences.theme) {
-        ReadingTheme.Standard -> MaterialTheme.colorScheme.surface
-        ReadingTheme.Sepia -> Color(0xFFF5E9D7)
-        ReadingTheme.HighContrast -> Color(0xFF0E0E0E)
-    }
-    val onSurfaceColor = when (readingPreferences.theme) {
-        ReadingTheme.Standard -> MaterialTheme.colorScheme.onSurface
-        ReadingTheme.Sepia -> Color(0xFF2C2115)
-        ReadingTheme.HighContrast -> Color(0xFFF4F4F4)
-    }
+    val surfaceColor =
+        when (readingPreferences.theme) {
+            ReadingTheme.Standard -> MaterialTheme.colorScheme.surface
+            ReadingTheme.Sepia -> Color(0xFFF5E9D7)
+            ReadingTheme.HighContrast -> Color(0xFF0E0E0E)
+        }
+    val onSurfaceColor =
+        when (readingPreferences.theme) {
+            ReadingTheme.Standard -> MaterialTheme.colorScheme.onSurface
+            ReadingTheme.Sepia -> Color(0xFF2C2115)
+            ReadingTheme.HighContrast -> Color(0xFFF4F4F4)
+        }
 
     // Scroll State
     val scrollState = rememberScrollState()
@@ -126,82 +128,93 @@ private fun DetailContent(
         backgroundColor = surfaceColor,
         hasTransparentStatusBar = readingPreferences.immersiveMode,
         content = {
-             Box(modifier = Modifier.fillMaxSize()) {
-                 Column(
-                     modifier = Modifier
-                         .fillMaxSize()
-                         .verticalScroll(scrollState)
-                         .padding(bottom = 80.dp) // Space for toolbar
-                 ) {
-                     // Top Image
-                     AsyncImageCard(
-                         imageUrl = item.imageUrl,
-                         contentDescription = item.title,
-                         height = 250,
-                         modifier = Modifier.fillMaxWidth()
-                     )
-                     
-                     // Content with dynamic padding
-                     Column(
-                         modifier = Modifier
-                             .padding(horizontal = 16.dp * readingPreferences.contentPaddingScale)
-                             .padding(top = 16.dp, bottom = 16.dp)
-                     ) {
-                         EpArticleHeader(
-                             title = item.title,
-                             source = item.source,
-                             publishedAt = item.publishedAt,
-                             author = item.author,
-                             section = item.section,
-                             textColor = onSurfaceColor
-                         )
-                         Spacer(modifier = Modifier.height(24.dp))
-                         EpArticleBody(
-                             body = item.body,
-                             readingPreferences = readingPreferences,
-                             textColor = onSurfaceColor
-                         )
-                     }
-                 }
+            Box(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(scrollState)
+                            // Space for the bottom toolbar.
+                            .padding(bottom = 80.dp),
+                ) {
+                    // Top Image
+                    AsyncImageCard(
+                        imageUrl = item.imageUrl,
+                        contentDescription = item.title,
+                        height = 250,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
-                 // Reading Progress (Top)
-                 val progress by remember {
-                     derivedStateOf {
-                         if (scrollState.maxValue > 0) {
-                             scrollState.value.toFloat() / scrollState.maxValue.toFloat()
-                         } else {
-                             0f
-                         }
-                     }
-                 }
-                 if (!readingPreferences.immersiveMode) {
-                     EpReadingProgress(
+                    // Content with dynamic padding
+                    Column(
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 16.dp * readingPreferences.contentPaddingScale)
+                                .padding(top = 16.dp, bottom = 16.dp),
+                    ) {
+                        EpArticleHeader(
+                            title = item.title,
+                            source = item.source,
+                            publishedAt = item.publishedAt,
+                            author = item.author,
+                            section = item.section,
+                            textColor = onSurfaceColor,
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        EpArticleBody(
+                            body = item.body,
+                            readingPreferences = readingPreferences,
+                            textColor = onSurfaceColor,
+                        )
+                    }
+                }
+
+                // Reading Progress (Top)
+                val progress by remember {
+                    derivedStateOf {
+                        if (scrollState.maxValue > 0) {
+                            scrollState.value.toFloat() / scrollState.maxValue.toFloat()
+                        } else {
+                            0f
+                        }
+                    }
+                }
+                if (!readingPreferences.immersiveMode) {
+                    EpReadingProgress(
                         progress = progress,
                         modifier = Modifier.align(Alignment.TopCenter),
-                        color = if (readingPreferences.theme == ReadingTheme.Sepia) Color(0xFF8B4513) else MaterialTheme.colorScheme.primary
-                     )
-                 }
+                        color =
+                            if (readingPreferences.theme == ReadingTheme.Sepia) {
+                                Color(
+                                    0xFF8B4513,
+                                )
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                    )
+                }
 
-                 // Bottom Toolbar
-                 AnimatedVisibility(
-                     visible = !readingPreferences.immersiveMode || showReadingSettings, // Always show when settings open, or standard logic
-                     modifier = Modifier.align(Alignment.BottomCenter)
-                 ) {
-                     EpReadingToolbar(
-                         onBack = onBack,
-                         onToggleFavorite = onToggleFavorite,
-                         isFavorite = item.isFavorite,
-                         onShare = {
-                             onShare(item.id)
-                             shareContent(context, item, referralCode)
-                         },
-                         onShowSettings = { showReadingSettings = true },
-                         containerColor = surfaceColor.copy(alpha = 0.95f),
-                         contentColor = onSurfaceColor,
-                     )
-                 }
-             }
-        }
+                // Bottom Toolbar
+                AnimatedVisibility(
+                    // Always show when settings are open, otherwise follow immersive mode.
+                    visible = !readingPreferences.immersiveMode || showReadingSettings,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                ) {
+                    EpReadingToolbar(
+                        onBack = onBack,
+                        onToggleFavorite = onToggleFavorite,
+                        isFavorite = item.isFavorite,
+                        onShare = {
+                            onShare(item.id)
+                            shareContent(context, item, referralCode)
+                        },
+                        onShowSettings = { showReadingSettings = true },
+                        containerColor = surfaceColor.copy(alpha = 0.95f),
+                        contentColor = onSurfaceColor,
+                    )
+                }
+            }
+        },
     )
 
     // Premium Reading Settings Sheet
@@ -209,7 +222,8 @@ private fun DetailContent(
         ModalBottomSheet(
             onDismissRequest = { showReadingSettings = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = surfaceColor, // Match current theme
+            // Match the current reading theme.
+            containerColor = surfaceColor,
             contentColor = onSurfaceColor,
         ) {
             EpReadingSettingsSheet(

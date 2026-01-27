@@ -22,9 +22,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.example.engagepulse.domain.model.ContentItem
+import com.example.engagepulse.ui.state.FavoritesViewModel
 import com.example.engagepulse.ui.system.components.EpStoryRowCompact
 import com.example.engagepulse.ui.system.components.StoryModel
-import com.example.engagepulse.ui.state.FavoritesViewModel
 
 @Composable
 fun FavoritesScreen(

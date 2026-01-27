@@ -24,16 +24,31 @@ fun EpTextSettings(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Text Size
-        TextSettingRow(label = "Text Size", value = textScale, onValueChange = onTextScaleChange, range = 0.85f..1.5f)
-        
+        TextSettingRow(
+            label = "Text Size",
+            value = textScale,
+            onValueChange = onTextScaleChange,
+            range = 0.85f..1.5f,
+        )
+
         // Line Height
-        TextSettingRow(label = "Line Height", value = lineHeightScale, onValueChange = onLineHeightChange, range = 0.9f..1.5f)
-        
+        TextSettingRow(
+            label = "Line Height",
+            value = lineHeightScale,
+            onValueChange = onLineHeightChange,
+            range = 0.9f..1.5f,
+        )
+
         // Margins
-        TextSettingRow(label = "Margins", value = contentPaddingScale, onValueChange = onContentPaddingChange, range = 0f..2f)
+        TextSettingRow(
+            label = "Margins",
+            value = contentPaddingScale,
+            onValueChange = onContentPaddingChange,
+            range = 0f..2f,
+        )
     }
 }
 
@@ -48,7 +63,7 @@ private fun TextSettingRow(
         EpText(text = label)
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             EpText(text = "A", modifier = Modifier.padding(end = 8.dp)) // Small
             Slider(
@@ -56,7 +71,7 @@ private fun TextSettingRow(
                 onValueChange = onValueChange,
                 valueRange = range,
                 steps = 6,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             EpText(text = "A", modifier = Modifier.padding(start = 8.dp)) // Large
         }

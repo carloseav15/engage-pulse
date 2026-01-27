@@ -3,7 +3,6 @@ package com.example.engagepulse.ui.system.layouts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Scaffold
@@ -28,7 +27,8 @@ fun DetailLayout(
         topBar = topBar,
         bottomBar = bottomBar,
         floatingActionButton = floatingActionButton,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0), // Handle insets manually for immersive feel
+        // Handle insets manually for an immersive feel.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
         Box(
             modifier =

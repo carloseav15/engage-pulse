@@ -105,12 +105,13 @@ fun HomeLayout(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = SpacingTokens.homePagePadding,
-                end = SpacingTokens.homePagePadding,
-                top = SpacingTokens.homePagePadding,
-                bottom = SpacingTokens.xl,
-            ),
+            contentPadding =
+                androidx.compose.foundation.layout.PaddingValues(
+                    start = SpacingTokens.homePagePadding,
+                    end = SpacingTokens.homePagePadding,
+                    top = SpacingTokens.homePagePadding,
+                    bottom = SpacingTokens.xl,
+                ),
             verticalArrangement = Arrangement.spacedBy(SpacingTokens.homeItemGap),
         ) {
             if (heroModel != null) {

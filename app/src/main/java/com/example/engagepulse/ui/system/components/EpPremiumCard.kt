@@ -25,13 +25,19 @@ fun EpPremiumCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            ),
     ) {
         Column(
             modifier = Modifier.padding(SpacingTokens.md),
             verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm),
         ) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 EpText(
                     text = "Premium Brief",
                     style = TypeTokens.labelMedium,
@@ -48,14 +54,34 @@ fun EpPremiumCard(
                 style = TypeTokens.titleSmall,
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                EpText(text = "• Long‑form summaries", style = TypeTokens.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                EpText(text = "• Smart topic alerts", style = TypeTokens.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                EpText(text = "• Collections sync", style = TypeTokens.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                EpText(
+                    text = "• Long‑form summaries",
+                    style = TypeTokens.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+                EpText(
+                    text = "• Smart topic alerts",
+                    style = TypeTokens.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+                EpText(
+                    text = "• Collections sync",
+                    style = TypeTokens.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
             }
             Spacer(modifier = Modifier.height(4.dp))
-            FilledTonalButton(onClick = onLearnMore, modifier = Modifier.height(48.dp)) {
-                EpText(text = "Learn more", style = TypeTokens.labelLarge)
+            FilledTonalButton(
+                onClick = onLearnMore,
+                modifier = Modifier.height(48.dp),
+            ) {
+                EpText(
+                    text = "Learn more",
+                    style = TypeTokens.labelLarge,
+                )
             }
         }
     }
