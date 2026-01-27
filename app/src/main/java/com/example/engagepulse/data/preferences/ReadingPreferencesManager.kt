@@ -26,6 +26,7 @@ data class ReadingPreferences(
     val lineHeightScale: Float,
     val font: ReadingFont,
     val immersiveMode: Boolean,
+    val contentPaddingScale: Float,
 )
 
 class ReadingPreferencesManager(
@@ -36,6 +37,7 @@ class ReadingPreferencesManager(
     private val lineHeightKey = floatPreferencesKey("reading_line_height_scale")
     private val fontKey = stringPreferencesKey("reading_font")
     private val immersiveKey = booleanPreferencesKey("reading_immersive")
+    private val contentPaddingKey = floatPreferencesKey("reading_content_padding")
 
     val preferences: Flow<ReadingPreferences> =
         dataStore.data.map { prefs ->
@@ -53,7 +55,8 @@ class ReadingPreferencesManager(
                     else -> ReadingFont.Sans
                 }
             val immersiveMode = prefs[immersiveKey] ?: false
-            ReadingPreferences(scale, theme, lineHeightScale, font, immersiveMode)
+            val contentPaddingScale = prefs[contentPaddingKey] ?: 1.0f
+            ReadingPreferences(scale, theme, lineHeightScale, font, immersiveMode, contentPaddingScale)
         }
 
     suspend fun setTextScale(scale: Float) {
@@ -83,6 +86,12 @@ class ReadingPreferencesManager(
     suspend fun setImmersiveMode(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[immersiveKey] = enabled
+        }
+    }
+
+    suspend fun setContentPadding(scale: Float) {
+        dataStore.edit { prefs ->
+            prefs[contentPaddingKey] = scale
         }
     }
 }

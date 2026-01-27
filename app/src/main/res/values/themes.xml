@@ -2,4 +2,8 @@
 <resources>
 
     <style name="Theme.EngagePulse" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.EngagePulse.Splash" parent="Theme.EngagePulse">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
 </resources>

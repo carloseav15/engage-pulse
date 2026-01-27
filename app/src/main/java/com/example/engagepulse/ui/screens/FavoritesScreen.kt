@@ -3,18 +3,13 @@ package com.example.engagepulse.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,7 +22,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.example.engagepulse.domain.model.ContentItem
-import com.example.engagepulse.ui.components.AsyncImageCard
+import com.example.engagepulse.ui.system.components.EpStoryRowCompact
+import com.example.engagepulse.ui.system.components.StoryModel
 import com.example.engagepulse.ui.state.FavoritesViewModel
 
 @Composable
@@ -70,7 +66,7 @@ fun FavoritesScreen(
             modifier
                 .fillMaxSize()
                 .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(
             count = favorites.itemCount,
@@ -92,55 +88,31 @@ private fun FavoriteCard(
     onOpenDetail: (String) -> Unit,
     onToggleFavorite: (String, Boolean) -> Unit,
 ) {
-    Card(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable { onOpenDetail(item.id) },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.medium,
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            AsyncImageCard(
-                imageUrl = item.imageUrl,
-                contentDescription = item.title,
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(text = item.title, style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = item.source, style = MaterialTheme.typography.labelMedium)
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(
-                    text = item.publishedAt,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (item.isRead) {
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(
-                        text = "Read",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = item.body, style = MaterialTheme.typography.bodyMedium)
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledTonalButton(
-                    onClick = { onOpenDetail(item.id) },
-                    modifier = Modifier.height(48.dp),
-                ) {
-                    Text("Open")
-                }
-                OutlinedButton(
-                    onClick = { onToggleFavorite(item.id, false) },
-                    modifier = Modifier.height(48.dp),
-                ) {
-                    Text("Unfavorite")
-                }
-            }
-        }
+        EpStoryRowCompact(
+            model = item.toStoryModel(),
+            isSaved = true,
+            onOpen = { onOpenDetail(item.id) },
+            onSave = { next -> onToggleFavorite(item.id, next) },
+            modifier =
+                Modifier
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .clickable { onOpenDetail(item.id) },
+        )
     }
 }
+
+private fun ContentItem.toStoryModel(): StoryModel =
+    StoryModel(
+        id = id,
+        title = title,
+        source = source,
+        publishedAt = publishedAt,
+        snippet = body,
+        imageUrl = imageUrl,
+        isRead = isRead,
+    )

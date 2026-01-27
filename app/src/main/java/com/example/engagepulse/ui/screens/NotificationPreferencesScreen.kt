@@ -96,8 +96,7 @@ fun NotificationPreferencesScreen(
         Spacer(modifier = Modifier.weight(1f))
         Button(
             onClick = {
-                viewModel.save()
-                onDone()
+                viewModel.save(onComplete = onDone)
             },
             modifier =
                 Modifier

@@ -17,6 +17,8 @@ sealed class EngagePulseDestination(val route: String, val label: String) {
 
     object History : EngagePulseDestination("history", "History")
 
+    object Settings : EngagePulseDestination("settings", "Settings")
+
     object Detail : EngagePulseDestination("detail/{itemId}", "Detail") {
         const val argument = "itemId"
     }
@@ -42,13 +44,14 @@ object EngagePulseDestinations {
     val Home = EngagePulseDestination.Home
     val Favorites = EngagePulseDestination.Favorites
     val History = EngagePulseDestination.History
+    val Settings = EngagePulseDestination.Settings
     val Detail = EngagePulseDestination.Detail
     val WebView = EngagePulseDestination.WebView
     val Search = EngagePulseDestination.Search
     val Premium = EngagePulseDestination.Premium
     val RemoteConfigInspector = EngagePulseDestination.RemoteConfigInspector
 
-    val mainDestinations = listOf(Home, Favorites, History)
+    val mainDestinations = listOf(Home, Favorites, History, Settings)
 
     fun detailRoute(itemId: String): String {
         val encoded = android.net.Uri.encode(itemId)
@@ -90,6 +93,7 @@ object EngagePulseDestinations {
             route == Home.route -> "EngagePulse"
             route == Favorites.route -> "Favorites"
             route == History.route -> "History"
+            route == Settings.route -> "Settings"
             else -> "EngagePulse"
         }
 }

@@ -72,13 +72,14 @@ class NotificationPreferencesViewModel
             _state.value = _state.value.copy(hour = hour, minute = minute)
         }
 
-        fun save() {
+        fun save(onComplete: () -> Unit) {
             val selected = _state.value.selectedTopics.toList()
             viewModelScope.launch {
                 onboardingManager.complete(selected)
                 topicWeightManager.seedTopics(selected)
                 notificationPreferencesManager.setEnabled(_state.value.enabled)
                 notificationPreferencesManager.setTime(_state.value.hour, _state.value.minute)
+                notificationPreferencesManager.markPrefsSeen()
                 if (_state.value.enabled) {
                     notificationScheduler.scheduleDaily(_state.value.hour, _state.value.minute)
                     resubscribe(selected)
@@ -94,6 +95,7 @@ class NotificationPreferencesViewModel
                             AnalyticsParams.TOPICS_COUNT to selected.size.toString(),
                         ),
                 )
+                onComplete()
             }
         }
 

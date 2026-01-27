@@ -19,6 +19,10 @@ class OnboardingManager(
             prefs[completedKey] ?: false
         }
 
+    // Signals that we've received at least one DataStore emission.
+    val onboardingReady: Flow<Boolean> =
+        dataStore.data.map { true }
+
     val interests: Flow<List<String>> =
         dataStore.data.map { prefs ->
             val raw = prefs[interestsKey].orEmpty()

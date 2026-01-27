@@ -47,7 +47,7 @@ class OnboardingViewModel
             _state.value = _state.value.copy(notificationsEnabled = enabled)
         }
 
-        fun complete() {
+        fun complete(onComplete: () -> Unit) {
             val selected = _state.value.selectedTopics.toList()
             viewModelScope.launch {
                 onboardingManager.complete(selected)
@@ -69,6 +69,7 @@ class OnboardingViewModel
                             AnalyticsParams.NOTIFICATIONS to _state.value.notificationsEnabled.toString(),
                         ),
                 )
+                onComplete()
             }
         }
 

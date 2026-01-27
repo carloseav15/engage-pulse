@@ -58,6 +58,7 @@ class DetailViewModel
                         1.0f,
                         ReadingFont.Sans,
                         false,
+                        1.0f,
                     ),
                 )
 
@@ -164,9 +165,15 @@ class DetailViewModel
             }
         }
 
-        fun setImmersiveMode(enabled: Boolean) {
-            viewModelScope.launch {
-                readingPreferencesManager.setImmersiveMode(enabled)
-            }
+    fun setImmersiveMode(enabled: Boolean) {
+        viewModelScope.launch {
+            readingPreferencesManager.setImmersiveMode(enabled)
         }
+    }
+
+    fun setContentPadding(scale: Float) {
+        viewModelScope.launch {
+            readingPreferencesManager.setContentPadding(scale)
+        }
+    }
     }

@@ -1,12 +1,9 @@
 package com.example.engagepulse.ui.screens
 
 import android.content.Intent
-import android.net.Uri
-import android.util.Log
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,33 +11,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.TextFields
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.BottomAppBar
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +39,12 @@ import com.example.engagepulse.ui.components.AsyncImageCard
 import com.example.engagepulse.ui.state.ContentCollectionsViewModel
 import com.example.engagepulse.ui.state.DetailUiState
 import com.example.engagepulse.ui.state.DetailViewModel
+import com.example.engagepulse.ui.system.components.EpArticleBody
+import com.example.engagepulse.ui.system.components.EpArticleHeader
+import com.example.engagepulse.ui.system.components.EpReadingProgress
+import com.example.engagepulse.ui.system.components.EpReadingSettingsSheet
+import com.example.engagepulse.ui.system.components.EpReadingToolbar
+import com.example.engagepulse.ui.system.layouts.DetailLayout
 
 @Composable
 fun DetailScreen(
@@ -91,11 +77,14 @@ fun DetailScreen(
                 viewModel::setLineHeight,
                 viewModel::setFont,
                 viewModel::setImmersiveMode,
+                viewModel::setContentPadding,
                 collectionsViewModel,
+                onBack
             )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DetailContent(
     item: ContentItem,
@@ -111,317 +100,128 @@ private fun DetailContent(
     onLineHeightChange: (Float) -> Unit,
     onFontChange: (ReadingFont) -> Unit,
     onImmersiveChange: (Boolean) -> Unit,
+    onContentPaddingChange: (Float) -> Unit,
     collectionsViewModel: ContentCollectionsViewModel,
+    onBack: () -> Unit
 ) {
     val context = LocalContext.current
     var showReadingSettings by remember { mutableStateOf(false) }
-    var showCollections by remember { mutableStateOf(false) }
-    val titleStyle =
-        MaterialTheme.typography.titleLarge.copy(
-            fontSize = MaterialTheme.typography.titleLarge.fontSize * readingPreferences.textScale,
-            fontFamily =
-                if (readingPreferences.font == ReadingFont.Serif) {
-                    androidx.compose.ui.text.font.FontFamily.Serif
-                } else {
-                    androidx.compose.ui.text.font.FontFamily.SansSerif
-                },
-        )
-    val bodyStyle =
-        MaterialTheme.typography.bodyMedium.copy(
-            fontSize = MaterialTheme.typography.bodyMedium.fontSize * readingPreferences.textScale,
-            lineHeight =
-                MaterialTheme.typography.bodyMedium.lineHeight *
-                    readingPreferences.textScale * readingPreferences.lineHeightScale,
-            fontFamily =
-                if (readingPreferences.font == ReadingFont.Serif) {
-                    androidx.compose.ui.text.font.FontFamily.Serif
-                } else {
-                    androidx.compose.ui.text.font.FontFamily.SansSerif
-                },
-        )
-    val surfaceColor =
-        when (readingPreferences.theme) {
-            ReadingTheme.Standard -> MaterialTheme.colorScheme.surface
-            ReadingTheme.Sepia -> Color(0xFFF5E9D7)
-            ReadingTheme.HighContrast -> Color(0xFF0E0E0E)
-        }
-    val onSurfaceColor =
-        when (readingPreferences.theme) {
-            ReadingTheme.Standard -> MaterialTheme.colorScheme.onSurface
-            ReadingTheme.Sepia -> Color(0xFF2C2115)
-            ReadingTheme.HighContrast -> Color(0xFFF4F4F4)
-        }
-    Box(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .padding(16.dp),
-    ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(bottom = if (readingPreferences.immersiveMode) 16.dp else 72.dp)
-                    .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = surfaceColor),
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    AsyncImageCard(
-                        imageUrl = item.imageUrl,
-                        contentDescription = item.title,
-                        height = 200,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(text = item.title, style = titleStyle, color = onSurfaceColor)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        AssistChip(
-                            onClick = { },
-                            label = { Text(item.source) },
-                            enabled = false,
-                            colors = AssistChipDefaults.assistChipColors(),
-                        )
-                        if (item.section.isNotBlank()) {
-                            AssistChip(
-                                onClick = { onOpenSection(item.section) },
-                                label = { Text("More in ${item.section.replace('_', ' ')}") },
-                                colors = AssistChipDefaults.assistChipColors(),
-                            )
-                        }
-                        Text(
-                            text = item.publishedAt,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = onSurfaceColor.copy(alpha = 0.7f),
-                        )
-                    }
-                    if (item.author.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "By ${item.author}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = onSurfaceColor.copy(alpha = 0.7f),
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(text = item.body, style = bodyStyle, color = onSurfaceColor)
-                }
-            }
-        }
-        if (!readingPreferences.immersiveMode) {
-            BottomAppBar(
-                modifier =
-                    Modifier
-                        .align(androidx.compose.ui.Alignment.BottomCenter)
-                        .fillMaxWidth(),
-                containerColor = MaterialTheme.colorScheme.surface,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        IconButton(onClick = onToggleFavorite) {
-                            Icon(
-                                imageVector =
-                                    if (item.isFavorite) {
-                                        Icons.Rounded.Bookmark
-                                    } else {
-                                        Icons.Rounded.BookmarkBorder
-                                    },
-                                contentDescription = if (item.isFavorite) "Unfavorite" else "Save",
-                            )
-                        }
-                        IconButton(onClick = { showReadingSettings = true }) {
-                            Icon(
-                                imageVector = Icons.Rounded.TextFields,
-                                contentDescription = "Reading settings",
-                            )
-                        }
-                        IconButton(onClick = {
-                            collectionsViewModel.load(item.id)
-                            showCollections = true
-                        }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Folder,
-                                contentDescription = "Add to collection",
-                            )
-                        }
-                        IconButton(onClick = {
-                            onShare(item.id)
-                            shareContent(context, item, referralCode)
-                        }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Share,
-                                contentDescription = "Share",
-                            )
-                        }
-                    }
-                    OutlinedButton(onClick = { onOpenLink(item.linkUrl) }, modifier = Modifier.height(40.dp)) {
-                        Text("Open original")
-                    }
-                }
-            }
-        }
+    
+    // Theme Colors
+    val surfaceColor = when (readingPreferences.theme) {
+        ReadingTheme.Standard -> MaterialTheme.colorScheme.surface
+        ReadingTheme.Sepia -> Color(0xFFF5E9D7)
+        ReadingTheme.HighContrast -> Color(0xFF0E0E0E)
+    }
+    val onSurfaceColor = when (readingPreferences.theme) {
+        ReadingTheme.Standard -> MaterialTheme.colorScheme.onSurface
+        ReadingTheme.Sepia -> Color(0xFF2C2115)
+        ReadingTheme.HighContrast -> Color(0xFFF4F4F4)
     }
 
+    // Scroll State
+    val scrollState = rememberScrollState()
+
+    DetailLayout(
+        backgroundColor = surfaceColor,
+        hasTransparentStatusBar = readingPreferences.immersiveMode,
+        content = {
+             Box(modifier = Modifier.fillMaxSize()) {
+                 Column(
+                     modifier = Modifier
+                         .fillMaxSize()
+                         .verticalScroll(scrollState)
+                         .padding(bottom = 80.dp) // Space for toolbar
+                 ) {
+                     // Top Image
+                     AsyncImageCard(
+                         imageUrl = item.imageUrl,
+                         contentDescription = item.title,
+                         height = 250,
+                         modifier = Modifier.fillMaxWidth()
+                     )
+                     
+                     // Content with dynamic padding
+                     Column(
+                         modifier = Modifier
+                             .padding(horizontal = 16.dp * readingPreferences.contentPaddingScale)
+                             .padding(top = 16.dp, bottom = 16.dp)
+                     ) {
+                         EpArticleHeader(
+                             title = item.title,
+                             source = item.source,
+                             publishedAt = item.publishedAt,
+                             author = item.author,
+                             section = item.section,
+                             textColor = onSurfaceColor
+                         )
+                         Spacer(modifier = Modifier.height(24.dp))
+                         EpArticleBody(
+                             body = item.body,
+                             readingPreferences = readingPreferences,
+                             textColor = onSurfaceColor
+                         )
+                     }
+                 }
+
+                 // Reading Progress (Top)
+                 val progress by remember {
+                     derivedStateOf {
+                         if (scrollState.maxValue > 0) {
+                             scrollState.value.toFloat() / scrollState.maxValue.toFloat()
+                         } else {
+                             0f
+                         }
+                     }
+                 }
+                 if (!readingPreferences.immersiveMode) {
+                     EpReadingProgress(
+                        progress = progress,
+                        modifier = Modifier.align(Alignment.TopCenter),
+                        color = if (readingPreferences.theme == ReadingTheme.Sepia) Color(0xFF8B4513) else MaterialTheme.colorScheme.primary
+                     )
+                 }
+
+                 // Bottom Toolbar
+                 AnimatedVisibility(
+                     visible = !readingPreferences.immersiveMode || showReadingSettings, // Always show when settings open, or standard logic
+                     modifier = Modifier.align(Alignment.BottomCenter)
+                 ) {
+                     EpReadingToolbar(
+                         onBack = onBack,
+                         onToggleFavorite = onToggleFavorite,
+                         isFavorite = item.isFavorite,
+                         onShare = {
+                             onShare(item.id)
+                             shareContent(context, item, referralCode)
+                         },
+                         onShowSettings = { showReadingSettings = true },
+                         containerColor = surfaceColor.copy(alpha = 0.95f),
+                         contentColor = onSurfaceColor,
+                     )
+                 }
+             }
+        }
+    )
+
+    // Premium Reading Settings Sheet
     if (showReadingSettings) {
-        AlertDialog(
+        ModalBottomSheet(
             onDismissRequest = { showReadingSettings = false },
-            title = { Text("Reading mode") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Text size")
-                    Slider(
-                        value = readingPreferences.textScale,
-                        onValueChange = { onTextScaleChange(it) },
-                        valueRange = 0.85f..1.5f,
-                        steps = 6,
-                    )
-                    Text("Theme")
-                    SingleChoiceSegmentedButtonRow {
-                        SegmentedButton(
-                            selected = readingPreferences.theme == ReadingTheme.Standard,
-                            onClick = { onThemeChange(ReadingTheme.Standard) },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
-                        ) { Text("Standard") }
-                        SegmentedButton(
-                            selected = readingPreferences.theme == ReadingTheme.Sepia,
-                            onClick = { onThemeChange(ReadingTheme.Sepia) },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
-                        ) { Text("Sepia") }
-                        SegmentedButton(
-                            selected = readingPreferences.theme == ReadingTheme.HighContrast,
-                            onClick = { onThemeChange(ReadingTheme.HighContrast) },
-                            shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3),
-                        ) { Text("Contrast") }
-                    }
-                    Text("Line spacing")
-                    Slider(
-                        value = readingPreferences.lineHeightScale,
-                        onValueChange = { onLineHeightChange(it) },
-                        valueRange = 0.9f..1.5f,
-                        steps = 6,
-                    )
-                    Text("Font")
-                    SingleChoiceSegmentedButtonRow {
-                        SegmentedButton(
-                            selected = readingPreferences.font == ReadingFont.Sans,
-                            onClick = { onFontChange(ReadingFont.Sans) },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        ) { Text("Sans") }
-                        SegmentedButton(
-                            selected = readingPreferences.font == ReadingFont.Serif,
-                            onClick = { onFontChange(ReadingFont.Serif) },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        ) { Text("Serif") }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Immersive mode")
-                        Switch(
-                            checked = readingPreferences.immersiveMode,
-                            onCheckedChange = { onImmersiveChange(it) },
-                        )
-                    }
-                    Text("Accessibility presets")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
-                            onTextScaleChange(1.0f)
-                            onLineHeightChange(1.0f)
-                            onThemeChange(ReadingTheme.Standard)
-                            onFontChange(ReadingFont.Sans)
-                        }) { Text("Standard") }
-                        OutlinedButton(onClick = {
-                            onTextScaleChange(1.2f)
-                            onLineHeightChange(1.2f)
-                            onThemeChange(ReadingTheme.Standard)
-                            onFontChange(ReadingFont.Serif)
-                        }) { Text("Large") }
-                        OutlinedButton(onClick = {
-                            onTextScaleChange(1.4f)
-                            onLineHeightChange(1.4f)
-                            onThemeChange(ReadingTheme.Standard)
-                            onFontChange(ReadingFont.Serif)
-                        }) { Text("XL") }
-                        OutlinedButton(onClick = {
-                            onTextScaleChange(1.2f)
-                            onLineHeightChange(1.3f)
-                            onThemeChange(ReadingTheme.HighContrast)
-                            onFontChange(ReadingFont.Sans)
-                        }) { Text("High contrast") }
-                    }
-                    Text(
-                        text = "Preview: The quick brown fox jumps over the lazy dog.",
-                        style = bodyStyle,
-                    )
-                }
-            },
-            confirmButton = {
-                OutlinedButton(onClick = { showReadingSettings = false }) {
-                    Text("Done")
-                }
-            },
-        )
-    }
-
-    if (showCollections) {
-        val collectionsState by collectionsViewModel.state.collectAsState()
-        var newCollectionName by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showCollections = false },
-            title = { Text("Save to collection") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (collectionsState.collections.isEmpty()) {
-                        Text("No collections yet. Create one below.")
-                    } else {
-                        collectionsState.collections.forEach { collection ->
-                            OutlinedButton(
-                                onClick = {
-                                    collectionsViewModel.addToCollection(item.id, collection.id) {
-                                        showCollections = false
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(collection.name)
-                            }
-                        }
-                    }
-                    OutlinedTextField(
-                        value = newCollectionName,
-                        onValueChange = { newCollectionName = it },
-                        placeholder = { Text("New collection name") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Button(
-                        onClick = {
-                            collectionsViewModel.createAndAdd(item.id, newCollectionName) {
-                                showCollections = false
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Create & add")
-                    }
-                }
-            },
-            confirmButton = {
-                OutlinedButton(onClick = { showCollections = false }) {
-                    Text("Close")
-                }
-            },
-        )
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = surfaceColor, // Match current theme
+            contentColor = onSurfaceColor,
+        ) {
+            EpReadingSettingsSheet(
+                readingPreferences = readingPreferences,
+                onTextScaleChange = onTextScaleChange,
+                onThemeChange = onThemeChange,
+                onLineHeightChange = onLineHeightChange,
+                onFontChange = onFontChange,
+                onImmersiveChange = onImmersiveChange,
+                onContentPaddingChange = onContentPaddingChange,
+            )
+        }
     }
 }
 
@@ -432,7 +232,7 @@ private fun DetailLoading(modifier: Modifier = Modifier) {
             modifier
                 .fillMaxSize()
                 .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CircularProgressIndicator()
@@ -452,7 +252,7 @@ private fun DetailError(
             modifier
                 .fillMaxSize()
                 .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(text = "Story unavailable", style = MaterialTheme.typography.titleMedium)
@@ -487,18 +287,4 @@ private fun buildShareUrl(
     if (referralCode.isNullOrBlank()) return url
     val separator = if (url.contains("?")) "&" else "?"
     return "$url${separator}utm_source=app&utm_medium=share&utm_campaign=referral&ref=$referralCode"
-}
-
-private fun openLink(
-    context: android.content.Context,
-    url: String,
-) {
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-    val canHandle = intent.resolveActivity(context.packageManager) != null
-    Log.d("EngagePulse", "openLink url=$url canHandle=$canHandle")
-    if (canHandle) {
-        context.startActivity(intent)
-    } else {
-        Log.w("EngagePulse", "No activity found to handle url=$url")
-    }
 }
