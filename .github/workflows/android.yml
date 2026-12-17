@@ -18,6 +18,10 @@ jobs:
           java-version: "17"
           cache: "gradle"
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - name: Use placeholder Firebase configuration
+        run: cp app/google-services.json.template app/google-services.json
       - name: ktlintCheck
         run: ./gradlew ktlintCheck
       - name: lintDebug
@@ -38,6 +42,10 @@ jobs:
           java-version: "17"
           cache: "gradle"
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - name: Use placeholder Firebase configuration
+        run: cp app/google-services.json.template app/google-services.json
       - name: Run instrumented tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
