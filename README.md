@@ -1,13 +1,16 @@
-# Engage Pulse — Modern Android 2026 Project
+# Engage Pulse · Android news reader
 
-## Project goal
-Build a modern Android app that demonstrates offline-first content feeds, experimentation hooks, and reliability-focused UI patterns suitable for 2026-era Android development practices.
+I built Engage Pulse in January 2026. It was my first Android project developed with AI from start to finish. I wanted to see how a news feed could keep working when the network dropped and preserve a reader’s choices when it came back.
 
-## Android 2026 focus
-- Jetpack Compose-first UI
-- Kotlin coroutines + Flow state management
-- Modular-ready architecture with clear boundaries
-- Production-minded reliability: error states, logging, and resiliency
+## How the feed works
+
+The Compose UI reads from Room. Paging 3 requests more results through a [RemoteMediator](app/src/main/java/com/example/engagepulse/data/repository/ContentRemoteMediator.kt). When a response arrives, the mediator looks up favorites and reading history, then updates the feed and pagination keys in a database transaction. Previously loaded items remain available without a fresh network response.
+
+This is a sample app. Offline access covers cached feed data. Opening an external article may still require a connection.
+
+- [Unit tests](app/src/test/java/com/example/engagepulse) cover mapping, feed state, experiments and preferences.
+- [Android tests](app/src/androidTest/java/com/example/engagepulse) cover the database and UI and require a device or emulator.
+- [My engineering portfolio](https://www.carlos-arancibia.com/about) includes more examples of how I work with AI coding agents.
 
 ## What this project demonstrates
 - Offline-first paging backed by a local database
